@@ -1,0 +1,108 @@
+[project]
+name = "nezanyato"
+version = "0.1.0"
+description = "Classroom booking and timetable service"
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "catalog-service",
+    "nezanyato-common",
+]
+
+[tool.uv]
+package = false
+
+[tool.uv.workspace]
+members = ["apps/*", "packages/*"]
+
+[tool.uv.sources]
+catalog-service = { workspace = true }
+nezanyato-common = { workspace = true }
+
+[dependency-groups]
+dev = [
+    "aiosqlite>=0.20",
+    "commitizen>=4.0",
+    "httpx>=0.28",
+    "mypy>=1.14",
+    "pip-audit>=2.9",
+    "pre-commit>=4.0",
+    "pytest>=8.3",
+    "pytest-asyncio>=0.25",
+    "pytest-cov>=6.0",
+    "ruff>=0.9",
+]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+src = ["apps", "packages"]
+
+[tool.ruff.lint]
+select = [
+    "E",
+    "F",
+    "W",
+    "I",
+    "N",
+    "UP",
+    "B",
+    "SIM",
+    "ASYNC",
+    "RUF",
+    "S",
+    "PT",
+    "TID",
+    "C4",
+]
+ignore = [
+    "B008",
+]
+
+[tool.ruff.lint.per-file-ignores]
+"**/tests/**" = ["S101", "S105", "S106"]
+"**/migrations/**" = ["E501"]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+warn_unused_ignores = true
+warn_redundant_casts = true
+show_error_codes = true
+plugins = ["pydantic.mypy"]
+exclude = ["(\\.venv|node_modules|migrations)"]
+
+[[tool.mypy.overrides]]
+module = ["tests.*"]
+disallow_untyped_decorators = false
+
+[[tool.mypy.overrides]]
+module = ["aiokafka.*"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["apps", "packages"]
+addopts = "-ra --strict-markers"
+
+[tool.coverage.run]
+branch = true
+relative_files = true
+source = ["nezanyato_common", "catalog_service"]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
+
+[tool.commitizen]
+name = "cz_conventional_commits"
+version = "0.1.0"
+tag_format = "v$version"
+version_files = ["pyproject.toml", "packages/common/pyproject.toml"]
+update_changelog_on_bump = true
+major_version_zero = true
