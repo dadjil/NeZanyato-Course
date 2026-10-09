@@ -1,0 +1,18 @@
+title = "nezanyato secret scanning"
+description = "Gitleaks configuration for the NeZanyato repository"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Development placeholders and generated files that never contain real secrets"
+paths = [
+    '''\.env\.example''',
+    '''uv\.lock''',
+    '''pnpm-lock\.yaml''',
+]
+regexes = [
+    '''local-[a-z-]*password''',
+    '''dev-only-[a-z-]*''',
+    '''change-me''',
+]
