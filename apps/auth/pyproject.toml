@@ -1,0 +1,27 @@
+[project]
+name = "auth-service"
+version = "0.1.0"
+description = "Authentication, users and roles service"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "alembic>=1.14",
+    "email-validator>=2.2",
+    "nezanyato-common",
+    "pwdlib[argon2]>=0.2",
+    "redis>=5.2",
+    "slowapi>=0.1.9",
+    "uvicorn[standard]>=0.34",
+]
+
+[tool.uv.sources]
+nezanyato-common = { workspace = true }
+
+[project.scripts]
+auth-seed = "auth_service.seed:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/auth_service"]
