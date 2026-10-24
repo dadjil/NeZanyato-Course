@@ -5,6 +5,7 @@ description = "Classroom booking and timetable service"
 readme = "README.md"
 requires-python = ">=3.12,<3.13"
 dependencies = [
+    "auth-service",
     "catalog-service",
     "nezanyato-common",
 ]
@@ -16,6 +17,7 @@ package = false
 members = ["apps/*", "packages/*"]
 
 [tool.uv.sources]
+auth-service = { workspace = true }
 catalog-service = { workspace = true }
 nezanyato-common = { workspace = true }
 
@@ -74,7 +76,7 @@ warn_unused_ignores = true
 warn_redundant_casts = true
 show_error_codes = true
 plugins = ["pydantic.mypy"]
-exclude = ["(\\.venv|node_modules|migrations)"]
+exclude = ["(\\.venv|node_modules|migrations|tests)"]
 
 [[tool.mypy.overrides]]
 module = ["tests.*"]
@@ -93,7 +95,7 @@ addopts = "-ra --strict-markers"
 [tool.coverage.run]
 branch = true
 relative_files = true
-source = ["nezanyato_common", "catalog_service"]
+source = ["nezanyato_common", "auth_service", "catalog_service"]
 
 [tool.coverage.report]
 show_missing = true
