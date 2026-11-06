@@ -2,13 +2,14 @@
 
 Информационная система управления расписанием и бронированием аудиторий. Сервис позволяет студентам и преподавателям находить свободные аудитории, бронировать слоты с проверкой конфликтов, отменять и переносить брони, а администраторам управлять аудиториями, дисциплинами и расписанием.
 
-Проект выполняется как курсовая работа. Текущий статус: этап 1, фундамент репозитория.
+Проект выполняется как курсовая работа. Текущий статус: этап 2, сервис аутентификации и пользователей.
 
 ## Стек
 
 | Слой | Технологии |
 | --- | --- |
 | Backend | Python 3.12, FastAPI, SQLAlchemy 2.0 (async), asyncpg, Alembic |
+| Аутентификация | Argon2id, JWT HS256, httpOnly cookie, CSRF double-submit, RBAC |
 | Данные | PostgreSQL 17, Redis 7 |
 | Обмен событиями | Apache Kafka 4 в режиме KRaft |
 | Frontend | React, TypeScript, Vite, Mantine, TanStack Query |
@@ -74,15 +75,19 @@ compose.yaml       локальная инфраструктура
 ```powershell
 Copy-Item .env.example .env
 uv sync
-docker compose up -d postgres redis kafka mailpit
+docker compose up -d
+uv run alembic -c apps/auth/alembic.ini upgrade head
+uv run auth-seed
+uv run uvicorn auth_service.main:app --port 8001 --reload
 uv run uvicorn catalog_service.main:app --port 8002 --reload
 ```
 
 Проверка:
 
 ```powershell
-curl http://localhost:8002/healthz
-curl http://localhost:8002/readyz
+curl http://localhost:8001/healthz
+curl http://localhost:8001/readyz
+start http://localhost:8001/api/auth/docs
 start http://localhost:8002/api/catalog/docs
 ```
 
@@ -115,6 +120,7 @@ pre-commit run --all-files
 ## Документация
 
 - [Архитектура](docs/architecture.md)
+- [Аутентификация и пользователи](docs/auth.md)
 - [Процесс разработки](docs/development.md)
 - [ADR 0001: границы сервисов](docs/adr/0001-service-boundaries.md)
 - [ADR 0002: события и transactional outbox](docs/adr/0002-messaging-and-outbox.md)

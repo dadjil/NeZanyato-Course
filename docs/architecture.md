@@ -31,7 +31,7 @@ Kafka используется для распространения домен�
 
 | Топик | Ключ | События | Потребители |
 | --- | --- | --- | --- |
-| nezanyato.user.events.v1 | user_id | user.registered, user.role_changed, user.deactivated | notification |
+| nezanyato.user.events.v1 | user_id | user.registered, user.role_changed, user.activated, user.deactivated | notification |
 | nezanyato.catalog.events.v1 | room_id или discipline_id | room.created, room.updated, room.archived, discipline.created, discipline.updated, discipline.archived, schedule.published | booking |
 | nezanyato.booking.events.v1 | booking_id | booking.created, booking.cancelled, booking.rescheduled | notification |
 
