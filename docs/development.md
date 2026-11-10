@@ -46,6 +46,16 @@ docker compose logs -f kafka
 
 Документация OpenAPI доступна по пути `<префикс>/docs`, например `http://localhost:8002/api/catalog/docs`.
 
+## Миграции и начальные данные
+
+```powershell
+uv run alembic -c apps/auth/alembic.ini upgrade head
+uv run alembic -c apps/auth/alembic.ini check
+uv run auth-seed
+```
+
+`auth-seed` создает администратора из `SEED_ADMIN_EMAIL` и `SEED_ADMIN_PASSWORD`. Команда идемпотентна и не меняет существующую запись. Миграции для остальных сервисов появятся вместе с их моделями.
+
 ## Переменные окружения
 
 Значения по умолчанию для локальной среды находятся в `.env.example`. Реальный `.env` не коммитится.
@@ -63,6 +73,8 @@ docker compose logs -f kafka
 | KAFKA_BOOTSTRAP_SERVERS | адрес брокера |
 | JWT_SECRET, JWT_ISSUER | подпись и издатель токенов |
 | ACCESS_TOKEN_TTL_SECONDS, REFRESH_TOKEN_TTL_DAYS | время жизни токенов |
+| COOKIE_DOMAIN, COOKIE_SECURE | область cookie и принудительный флаг Secure |
+| RATE_LIMIT_ENABLED | включение ограничения частоты через Redis |
 | SMTP_* | параметры отправки почты |
 | WEB_ORIGIN, CORS_ORIGINS | разрешенные источники для SPA |
 | SEED_ADMIN_EMAIL, SEED_ADMIN_PASSWORD | начальный администратор |
