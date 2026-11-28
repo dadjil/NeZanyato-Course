@@ -1,33 +1,75 @@
+import asyncio
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
-from nezanyato_common.db.engine import create_engine, create_session_factory
-from nezanyato_common.db.health import check_database
+from nezanyato_common.db import create_engine, create_session_factory
+from nezanyato_common.kafka.outbox import OutboxDispatcher
+from nezanyato_common.kafka.producer import EventPublisher, KafkaEventPublisher
 from nezanyato_common.web.app import create_app
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from catalog_service.api.disciplines import build_disciplines_router
+from catalog_service.api.rooms import build_rooms_router
+from catalog_service.api.schedule import build_schedule_router
 from catalog_service.config import Settings
 
 
-def build_app() -> FastAPI:
-    settings = Settings()
-    engine = create_engine(str(settings.database_url))
-    session_factory = create_session_factory(engine)
+def build_app(
+    settings: Settings | None = None,
+    *,
+    session_factory: async_sessionmaker[AsyncSession] | None = None,
+    publisher: EventPublisher | None = None,
+) -> FastAPI:
+    settings = settings or Settings()
 
-    async def check_db() -> None:
-        await check_database(engine)
+    engine = None
+    if session_factory is None:
+        engine = create_engine(str(settings.database_url))
+        session_factory = create_session_factory(engine)
+
+    if publisher is None:
+        publisher = KafkaEventPublisher(
+            bootstrap_servers=settings.kafka_bootstrap_servers,
+            client_id=settings.service_name,
+        )
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
-        yield
-        await engine.dispose()
+        await publisher.start()
+        dispatcher = OutboxDispatcher(
+            session_factory=session_factory,
+            publisher=publisher,
+        )
+        stop_event = asyncio.Event()
+        dispatcher_task = asyncio.create_task(
+            dispatcher.run(stop_event),
+            name="outbox-dispatcher",
+        )
+        try:
+            yield
+        finally:
+            stop_event.set()
+            await dispatcher_task
+            await publisher.stop()
+            if engine is not None:
+                await engine.dispose()
+
+    async def check_db() -> None:
+        async with session_factory() as session:
+            await session.execute(text("SELECT 1"))
 
     app = create_app(
         settings=settings,
+        routers=[
+            build_rooms_router(),
+            build_disciplines_router(),
+            build_schedule_router(),
+        ],
         readiness_checks=[check_db],
         lifespan=lifespan,
     )
-    app.state.engine = engine
     app.state.session_factory = session_factory
     return app
 
