@@ -29,18 +29,16 @@ def build_app(
         engine = create_engine(str(settings.database_url))
         session_factory = create_session_factory(engine)
 
-    if publisher is None:
-        publisher = KafkaEventPublisher(
+    @asynccontextmanager
+    async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+        active_publisher = publisher or KafkaEventPublisher(
             bootstrap_servers=settings.kafka_bootstrap_servers,
             client_id=settings.service_name,
         )
-
-    @asynccontextmanager
-    async def lifespan(_: FastAPI) -> AsyncIterator[None]:
-        await publisher.start()
+        await active_publisher.start()
         dispatcher = OutboxDispatcher(
             session_factory=session_factory,
-            publisher=publisher,
+            publisher=active_publisher,
         )
         stop_event = asyncio.Event()
         dispatcher_task = asyncio.create_task(
@@ -52,7 +50,7 @@ def build_app(
         finally:
             stop_event.set()
             await dispatcher_task
-            await publisher.stop()
+            await active_publisher.stop()
             if engine is not None:
                 await engine.dispose()
 

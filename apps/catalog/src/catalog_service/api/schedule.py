@@ -6,8 +6,8 @@ from fastapi import APIRouter, Query, Response, status
 from catalog_service import service
 from catalog_service.api.deps import (
     AdminUserDep,
-    CurrentUserDep,
     CsrfDep,
+    CurrentUserDep,
     SessionDep,
     SettingsDep,
 )

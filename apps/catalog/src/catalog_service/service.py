@@ -11,7 +11,7 @@ from nezanyato_common.kafka.events import (
 from nezanyato_common.kafka.outbox import enqueue_event
 from nezanyato_common.logging import get_logger
 from nezanyato_common.web.errors import BadRequestError, ConflictError, NotFoundError
-from sqlalchemy import func, or_, select
+from sqlalchemy import ColumnElement, func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -35,6 +35,19 @@ async def _commit_or_conflict(
 ) -> None:
     try:
         await session.commit()
+    except IntegrityError as exc:
+        await session.rollback()
+        raise ConflictError(detail, code=code) from exc
+
+
+async def _flush_or_conflict(
+    session: AsyncSession,
+    *,
+    code: str,
+    detail: str,
+) -> None:
+    try:
+        await session.flush()
     except IntegrityError as exc:
         await session.rollback()
         raise ConflictError(detail, code=code) from exc
@@ -130,7 +143,7 @@ async def list_rooms(
     limit: int,
     offset: int,
 ) -> tuple[list[Room], int]:
-    conditions = []
+    conditions: list[ColumnElement[bool]] = []
     if building:
         conditions.append(Room.building.ilike(f"%{building.strip()}%"))
     if min_capacity is not None:
@@ -169,7 +182,11 @@ async def create_room(
         is_active=True,
     )
     session.add(room)
-    await session.flush()
+    await _flush_or_conflict(
+        session,
+        code="room_conflict",
+        detail="A room with this name already exists in the building",
+    )
     _enqueue_event(
         session,
         settings,
@@ -182,6 +199,7 @@ async def create_room(
         code="room_conflict",
         detail="A room with this name already exists in the building",
     )
+    await session.refresh(room)
     logger.info("room_created", room_id=str(room.id), building=room.building)
     return room
 
@@ -279,6 +297,7 @@ async def update_room(
         code="room_conflict",
         detail="A room with this name already exists in the building",
     )
+    await session.refresh(room)
     logger.info("room_updated", room_id=str(room.id), is_active=room.is_active)
     return room
 
@@ -308,6 +327,7 @@ async def archive_room(
         payload=_room_payload(room),
     )
     await session.commit()
+    await session.refresh(room)
     logger.info("room_archived", room_id=str(room.id))
     return room
 
@@ -353,7 +373,11 @@ async def create_discipline(
 ) -> Discipline:
     discipline = Discipline(code=code, title=title, description=description, is_active=True)
     session.add(discipline)
-    await session.flush()
+    await _flush_or_conflict(
+        session,
+        code="discipline_conflict",
+        detail="A discipline with this code already exists",
+    )
     _enqueue_event(
         session,
         settings,
@@ -366,6 +390,7 @@ async def create_discipline(
         code="discipline_conflict",
         detail="A discipline with this code already exists",
     )
+    await session.refresh(discipline)
     logger.info("discipline_created", discipline_id=str(discipline.id), code=discipline.code)
     return discipline
 
@@ -404,6 +429,7 @@ async def archive_discipline(
         payload=_discipline_payload(discipline),
     )
     await session.commit()
+    await session.refresh(discipline)
     logger.info("discipline_archived", discipline_id=str(discipline.id))
     return discipline
 
@@ -441,6 +467,7 @@ async def update_discipline(
             payload=_discipline_payload(discipline),
         )
         await session.commit()
+        await session.refresh(discipline)
         logger.info("discipline_updated", discipline_id=str(discipline.id))
     return discipline
 
@@ -494,11 +521,7 @@ async def list_schedule_entries(
 ) -> tuple[list[ScheduleEntry], int]:
     start_boundary = _as_utc(from_at) if from_at is not None else None
     end_boundary = _as_utc(to_at) if to_at is not None else None
-    if (
-        start_boundary is not None
-        and end_boundary is not None
-        and start_boundary >= end_boundary
-    ):
+    if start_boundary is not None and end_boundary is not None and start_boundary >= end_boundary:
         raise BadRequestError("from_at must be before to_at", code="invalid_interval")
 
     conditions = []
@@ -572,6 +595,7 @@ async def create_schedule_entry(
         payload=_schedule_payload(entry, ScheduleChange.CREATED),
     )
     await session.commit()
+    await session.refresh(entry)
     logger.info("schedule_entry_created", entry_id=str(entry.id), room_id=str(entry.room_id))
     return entry
 
@@ -626,6 +650,7 @@ async def update_schedule_entry(
         payload=_schedule_payload(entry, ScheduleChange.UPDATED),
     )
     await session.commit()
+    await session.refresh(entry)
     logger.info(
         "schedule_entry_updated",
         entry_id=str(entry.id),
@@ -651,6 +676,7 @@ async def cancel_schedule_entry(
         payload=_schedule_payload(entry, ScheduleChange.CANCELLED),
     )
     await session.commit()
+    await session.refresh(entry)
     logger.info("schedule_entry_cancelled", entry_id=str(entry.id), version=entry.version)
     return entry
 
@@ -675,7 +701,10 @@ async def list_available_rooms(
         ScheduleEntry.start_at < end,
         ScheduleEntry.end_at > start,
     )
-    conditions = [Room.is_active.is_(True), Room.id.not_in(busy_room_ids)]
+    conditions: list[ColumnElement[bool]] = [
+        Room.is_active.is_(True),
+        Room.id.not_in(busy_room_ids),
+    ]
     if building:
         conditions.append(Room.building.ilike(f"%{building.strip()}%"))
     if min_capacity is not None:

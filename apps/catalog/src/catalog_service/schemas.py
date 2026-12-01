@@ -1,11 +1,9 @@
-import re
 import uuid
 from datetime import datetime
 from typing import Self
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-CODE_PATTERN = re.compile(r"^[A-ZА-ЯЁ0-9._-]+$")
 EQUIPMENT_MAX_ITEMS = 30
 EQUIPMENT_MAX_LENGTH = 60
 
@@ -103,8 +101,10 @@ class DisciplineCreate(BaseModel):
     @classmethod
     def normalize_code(cls, value: str) -> str:
         normalized = value.strip().upper()
-        if not CODE_PATTERN.fullmatch(normalized):
-            raise ValueError("Code may contain uppercase letters, digits, dot, dash and underscore")
+        if not all(character.isalnum() or character in "._-" for character in normalized):
+            raise ValueError("Code may contain letters, digits, dot, dash and underscore")
+        if any(character.isalpha() and not character.isupper() for character in normalized):
+            raise ValueError("Code must use uppercase letters")
         return normalized
 
     @field_validator("title", "description")
