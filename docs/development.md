@@ -51,10 +51,12 @@ docker compose logs -f kafka
 ```powershell
 uv run alembic -c apps/auth/alembic.ini upgrade head
 uv run alembic -c apps/auth/alembic.ini check
+uv run alembic -c apps/catalog/alembic.ini upgrade head
+uv run alembic -c apps/catalog/alembic.ini check
 uv run auth-seed
 ```
 
-`auth-seed` создает администратора из `SEED_ADMIN_EMAIL` и `SEED_ADMIN_PASSWORD`. Команда идемпотентна и не меняет существующую запись. Миграции для остальных сервисов появятся вместе с их моделями.
+`auth-seed` создает администратора из `SEED_ADMIN_EMAIL` и `SEED_ADMIN_PASSWORD`. Команда идемпотентна и не меняет существующую запись. Миграции для booking и notification появятся вместе с моделями этих сервисов.
 
 ## Переменные окружения
 
