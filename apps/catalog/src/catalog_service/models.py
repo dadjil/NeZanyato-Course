@@ -20,8 +20,8 @@ from sqlalchemy.orm import Mapped, mapped_column
 class Room(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     __tablename__ = "rooms"
     __table_args__ = (
-        UniqueConstraint("building", "name", name="building_name"),
-        CheckConstraint("capacity > 0", name="capacity_positive"),
+        UniqueConstraint("building", "name", name="uq_rooms_building_name"),
+        CheckConstraint("capacity > 0", name="ck_rooms_capacity_positive"),
     )
 
     building: Mapped[str] = mapped_column(String(120), nullable=False, index=True)
@@ -54,7 +54,7 @@ class Discipline(Base, UUIDPrimaryKeyMixin, TimestampMixin):
 class ScheduleEntry(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     __tablename__ = "schedule_entries"
     __table_args__ = (
-        CheckConstraint("start_at < end_at", name="time_order"),
+        CheckConstraint("start_at < end_at", name="ck_schedule_entries_time_order"),
         Index("ix_schedule_entries_room_interval", "room_id", "start_at", "end_at"),
     )
 
