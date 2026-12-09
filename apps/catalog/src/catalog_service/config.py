@@ -1,5 +1,5 @@
 from nezanyato_common.config import BaseServiceSettings
-from pydantic import AliasChoices, Field, PostgresDsn
+from pydantic import AliasChoices, Field, PostgresDsn, SecretStr
 
 
 class Settings(BaseServiceSettings):
@@ -9,3 +9,9 @@ class Settings(BaseServiceSettings):
     database_url: PostgresDsn = Field(
         validation_alias=AliasChoices("DATABASE_URL", "CATALOG_DATABASE_URL"),
     )
+    kafka_bootstrap_servers: str = Field(
+        default="localhost:9092",
+        validation_alias="KAFKA_BOOTSTRAP_SERVERS",
+    )
+    jwt_secret: SecretStr = Field(validation_alias="JWT_SECRET", min_length=32)
+    jwt_issuer: str = Field(default="nezanyato-auth", validation_alias="JWT_ISSUER")

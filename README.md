@@ -2,7 +2,7 @@
 
 Информационная система управления расписанием и бронированием аудиторий. Сервис позволяет студентам и преподавателям находить свободные аудитории, бронировать слоты с проверкой конфликтов, отменять и переносить брони, а администраторам управлять аудиториями, дисциплинами и расписанием.
 
-Проект выполняется как курсовая работа. Текущий статус: этап 2, сервис аутентификации и пользователей.
+Проект выполняется как курсовая работа. Текущий статус: этап 3, сервис каталога аудиторий, дисциплин и расписания.
 
 ## Стек
 
@@ -77,6 +77,7 @@ Copy-Item .env.example .env
 uv sync
 docker compose up -d
 uv run alembic -c apps/auth/alembic.ini upgrade head
+uv run alembic -c apps/catalog/alembic.ini upgrade head
 uv run auth-seed
 uv run uvicorn auth_service.main:app --port 8001 --reload
 uv run uvicorn catalog_service.main:app --port 8002 --reload
@@ -121,8 +122,10 @@ pre-commit run --all-files
 
 - [Архитектура](docs/architecture.md)
 - [Аутентификация и пользователи](docs/auth.md)
+- [Каталог аудиторий и расписания](docs/catalog.md)
 - [Процесс разработки](docs/development.md)
 - [ADR 0001: границы сервисов](docs/adr/0001-service-boundaries.md)
 - [ADR 0002: события и transactional outbox](docs/adr/0002-messaging-and-outbox.md)
 - [ADR 0003: аутентификация и сессии](docs/adr/0003-auth-and-sessions.md)
 - [ADR 0004: данные, состояние и резервное копирование](docs/adr/0004-data-and-backups.md)
+- [ADR 0005: модель каталога и расписания](docs/adr/0005-catalog-and-schedule.md)

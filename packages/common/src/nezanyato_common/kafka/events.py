@@ -12,6 +12,12 @@ TOPIC_BOOKING_EVENTS = "nezanyato.booking.events.v1"
 ALL_TOPICS = (TOPIC_USER_EVENTS, TOPIC_CATALOG_EVENTS, TOPIC_BOOKING_EVENTS)
 
 
+class ScheduleChange(StrEnum):
+    CREATED = "created"
+    UPDATED = "updated"
+    CANCELLED = "cancelled"
+
+
 class EventType(StrEnum):
     USER_REGISTERED = "user.registered"
     USER_ROLE_CHANGED = "user.role_changed"

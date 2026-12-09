@@ -1,15 +1,4 @@
-from collections.abc import AsyncIterator
-
-import pytest
-from catalog_service.main import app
-from httpx import ASGITransport, AsyncClient
-
-
-@pytest.fixture
-async def client() -> AsyncIterator[AsyncClient]:
-    transport = ASGITransport(app=app)
-    async with AsyncClient(transport=transport, base_url="http://catalog.test") as http_client:
-        yield http_client
+from httpx import AsyncClient
 
 
 async def test_liveness(client: AsyncClient) -> None:
