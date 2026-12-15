@@ -34,15 +34,17 @@ async def create_booking(
         raise BadRequestError("start_at must be before end_at", code="invalid_interval")
 
     # Check for overlapping active bookings in the same room
-    overlapping = await session.scalars(
-        select(Booking).where(
-            Booking.room_id == room_id,
-            Booking.is_active.is_(True),
-            Booking.status == "confirmed",
-            Booking.start_at < end,
-            Booking.end_at > start,
+    overlapping = (
+        await session.scalars(
+            select(Booking).where(
+                Booking.room_id == room_id,
+                Booking.is_active.is_(True),
+                Booking.status == "confirmed",
+                Booking.start_at < end,
+                Booking.end_at > start,
+            )
         )
-    ).all()  # type: ignore[attr-defined]
+    ).all()
 
     if overlapping:
         raise ConflictError(
@@ -161,16 +163,18 @@ async def reschedule_booking(
         raise BadRequestError("new_start_at must be before new_end_at", code="invalid_interval")
 
     # Check for overlapping active bookings in the same room (excluding this booking)
-    overlapping = await session.scalars(
-        select(Booking).where(
-            Booking.room_id == booking.room_id,
-            Booking.is_active.is_(True),
-            Booking.status == "confirmed",
-            Booking.id != booking.id,
-            Booking.start_at < new_end,
-            Booking.end_at > new_start,
+    overlapping = (
+        await session.scalars(
+            select(Booking).where(
+                Booking.room_id == booking.room_id,
+                Booking.is_active.is_(True),
+                Booking.status == "confirmed",
+                Booking.id != booking.id,
+                Booking.start_at < new_end,
+                Booking.end_at > new_start,
+            )
         )
-    ).all()  # type: ignore[attr-defined]
+    ).all()
 
     if overlapping:
         raise ConflictError(

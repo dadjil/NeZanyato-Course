@@ -6,8 +6,8 @@ from booking_service.api.deps import (
     CsrfDep,
     CurrentUserDep,
     SessionDep,
+    SettingsDep,
 )
-from booking_service.config import Settings as SettingsModel
 from booking_service.models import Booking
 from booking_service.schemas import (
     BookingCreate,
@@ -70,7 +70,7 @@ def build_bookings_router() -> APIRouter:
         _user: CurrentUserDep,
         _csrf: CsrfDep,
         session: SessionDep,
-        settings: SettingsModel,
+        settings: SettingsDep,
     ) -> BookingRead:
         # Delegate to service layer
         booking = await service.create_booking(
@@ -105,7 +105,7 @@ def build_bookings_router() -> APIRouter:
         _user: CurrentUserDep,
         _csrf: CsrfDep,
         session: SessionDep,
-        settings: SettingsModel,
+        settings: SettingsDep,
         payload: CancelBookingRequest,
     ) -> BookingRead:
         booking = await service.cancel_booking(
@@ -122,7 +122,7 @@ def build_bookings_router() -> APIRouter:
         _user: CurrentUserDep,
         _csrf: CsrfDep,
         session: SessionDep,
-        settings: SettingsModel,
+        settings: SettingsDep,
         payload: RescheduleBookingRequest,
     ) -> BookingRead:
         booking = await service.reschedule_booking(
