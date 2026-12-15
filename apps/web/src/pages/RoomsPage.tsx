@@ -15,7 +15,7 @@ import {
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { createRoom, listRooms } from "../api/catalog";
-import { ApiError } from "../api/client";
+import { describeApiError, showErrorNotification, showSuccessNotification } from "../api/errors";
 import { useCurrentUser } from "../auth/useCurrentUser";
 
 export function RoomsPage() {
@@ -31,39 +31,50 @@ export function RoomsPage() {
 
   const createMutation = useMutation({
     mutationFn: createRoom,
-    onSuccess: async () => {
+    onSuccess: async (room) => {
       setName("");
       setBuilding("");
       setCapacity(30);
       setFloor("");
+      showSuccessNotification(`Аудитория ${room.name} создана`);
       await queryClient.invalidateQueries({ queryKey: ["rooms"] });
+    },
+    onError: (error) => {
+      showErrorNotification(error, "Не удалось создать аудиторию");
     },
   });
 
-  const errorMessage =
-    createMutation.error instanceof ApiError
-      ? createMutation.error.message
-      : createMutation.error
-        ? "Не удалось создать аудиторию."
-        : null;
+  const errorMessage = createMutation.error ? describeApiError(createMutation.error) : null;
 
   return (
     <Stack gap="lg">
-      <Group justify="space-between">
-        <div>
-          <Title order={2}>Аудитории</Title>
-          <Text c="dimmed">Список аудиторий и их параметры.</Text>
-        </div>
-      </Group>
+      <div>
+        <Title order={2}>Аудитории</Title>
+        <Text c="dimmed">Список аудиторий и их параметры.</Text>
+      </div>
 
       {canManage ? (
-        <Card withBorder radius="md" padding="lg">
+        <Card withBorder shadow="sm" radius="md" padding="lg">
           <Stack gap="sm">
             <Title order={4}>Добавить аудиторию</Title>
-            {errorMessage ? <Alert color="red">{errorMessage}</Alert> : null}
+            {errorMessage ? (
+              <Alert color="red" title="Проверьте поля">
+                {errorMessage}
+              </Alert>
+            ) : null}
             <SimpleGrid cols={{ base: 1, sm: 2, md: 4 }}>
-              <TextInput label="Название" value={name} onChange={(e) => setName(e.currentTarget.value)} required />
-              <TextInput label="Корпус" value={building} onChange={(e) => setBuilding(e.currentTarget.value)} required />
+              <TextInput
+                label="Название"
+                value={name}
+                onChange={(event) => setName(event.currentTarget.value)}
+                required
+              />
+              <TextInput
+                label="Корпус"
+                value={building}
+                onChange={(event) => setBuilding(event.currentTarget.value)}
+                required
+              />
               <NumberInput label="Вместимость" value={capacity} onChange={setCapacity} min={1} required />
               <NumberInput label="Этаж" value={floor} onChange={setFloor} />
             </SimpleGrid>
@@ -87,9 +98,13 @@ export function RoomsPage() {
         </Card>
       ) : null}
 
-      <Card withBorder radius="md" padding="lg">
+      <Card withBorder shadow="sm" radius="md" padding="lg">
         {roomsQuery.isLoading ? <Text>Загрузка...</Text> : null}
-        {roomsQuery.error ? <Alert color="red">Не удалось загрузить аудитории.</Alert> : null}
+        {roomsQuery.error ? (
+          <Alert color="red" title="Ошибка загрузки">
+            {describeApiError(roomsQuery.error)}
+          </Alert>
+        ) : null}
         <Table striped highlightOnHover>
           <Table.Thead>
             <Table.Tr>

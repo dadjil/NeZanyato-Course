@@ -1,19 +1,28 @@
+export type ValidationIssue = {
+  loc?: Array<string | number>;
+  msg?: string;
+  type?: string;
+};
+
 export type ApiErrorBody = {
   title?: string;
   detail?: string;
   code?: string;
   status?: number;
+  errors?: ValidationIssue[];
 };
 
 export class ApiError extends Error {
   status: number;
   code?: string;
+  issues: ValidationIssue[];
 
-  constructor(status: number, message: string, code?: string) {
+  constructor(status: number, message: string, code?: string, issues: ValidationIssue[] = []) {
     super(message);
     this.name = "ApiError";
     this.status = status;
     this.code = code;
+    this.issues = issues;
   }
 }
 
@@ -64,7 +73,7 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
   if (!response.ok) {
     const body = (isJson ? (payload as ApiErrorBody) : null) ?? null;
     const message = body?.detail || body?.title || `Request failed with status ${response.status}`;
-    throw new ApiError(response.status, message, body?.code);
+    throw new ApiError(response.status, message, body?.code, body?.errors);
   }
 
   return payload as T;

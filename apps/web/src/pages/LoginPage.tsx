@@ -3,6 +3,7 @@ import {
   Anchor,
   Button,
   Container,
+  Group,
   Paper,
   PasswordInput,
   Stack,
@@ -14,7 +15,8 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { login, register } from "../api/auth";
-import { ApiError } from "../api/client";
+import { describeApiError, showErrorNotification } from "../api/errors";
+import { ColorSchemeButton } from "../components/ColorSchemeButton";
 
 export function LoginPage() {
   const navigate = useNavigate();
@@ -35,24 +37,25 @@ export function LoginPage() {
       queryClient.setQueryData(["current-user"], user);
       await navigate("/");
     },
+    onError: (error) => {
+      showErrorNotification(error, mode === "login" ? "Не удалось войти" : "Не удалось зарегистрироваться");
+    },
   });
 
-  const errorMessage =
-    mutation.error instanceof ApiError
-      ? mutation.error.message
-      : mutation.error
-        ? "Не удалось выполнить запрос."
-        : null;
+  const errorMessage = mutation.error ? describeApiError(mutation.error) : null;
 
   return (
-    <Container size={460} py={60}>
+    <Container size={460} py={48}>
+      <Group justify="flex-end" mb="md">
+        <ColorSchemeButton />
+      </Group>
       <Title order={2} mb="xs">
         Не занято?
       </Title>
       <Text c="dimmed" mb="lg">
         Сервис бронирования аудиторий и управления расписанием.
       </Text>
-      <Paper withBorder shadow="sm" p="lg" radius="md">
+      <Paper withBorder shadow="md" p="lg" radius="md">
         <form
           onSubmit={(event) => {
             event.preventDefault();
@@ -61,7 +64,11 @@ export function LoginPage() {
         >
           <Stack>
             <Title order={4}>{mode === "login" ? "Вход в систему" : "Регистрация"}</Title>
-            {errorMessage ? <Alert color="red">{errorMessage}</Alert> : null}
+            {errorMessage ? (
+              <Alert color="red" title="Проверьте данные">
+                {errorMessage}
+              </Alert>
+            ) : null}
             {mode === "register" ? (
               <TextInput
                 label="Имя"
@@ -90,7 +97,10 @@ export function LoginPage() {
               component="button"
               type="button"
               size="sm"
-              onClick={() => setMode(mode === "login" ? "register" : "login")}
+              onClick={() => {
+                mutation.reset();
+                setMode(mode === "login" ? "register" : "login");
+              }}
             >
               {mode === "login" ? "Нет аккаунта? Зарегистрироваться" : "Уже есть аккаунт? Войти"}
             </Anchor>

@@ -15,7 +15,7 @@ import {
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { createScheduleEntry, listDisciplines, listRooms, listSchedule } from "../api/catalog";
-import { ApiError } from "../api/client";
+import { describeApiError, showErrorNotification, showSuccessNotification } from "../api/errors";
 import { useCurrentUser } from "../auth/useCurrentUser";
 
 function toIso(value: string): string {
@@ -49,7 +49,11 @@ export function SchedulePage() {
       setTeacherName("");
       setStartAt("");
       setEndAt("");
+      showSuccessNotification("Запись расписания создана");
       await queryClient.invalidateQueries({ queryKey: ["schedule"] });
+    },
+    onError: (error) => {
+      showErrorNotification(error, "Не удалось создать запись расписания");
     },
   });
 
@@ -62,12 +66,8 @@ export function SchedulePage() {
     label: `${discipline.code} - ${discipline.title}`,
   }));
 
-  const errorMessage =
-    createMutation.error instanceof ApiError
-      ? createMutation.error.message
-      : createMutation.error
-        ? "Не удалось создать запись расписания."
-        : null;
+  const errorMessage = createMutation.error ? describeApiError(createMutation.error) : null;
+  const invalidInterval = Boolean(startAt && endAt && new Date(endAt) <= new Date(startAt));
 
   return (
     <Stack gap="lg">
@@ -77,23 +77,63 @@ export function SchedulePage() {
       </div>
 
       {canManage ? (
-        <Card withBorder radius="md" padding="lg">
+        <Card withBorder shadow="sm" radius="md" padding="lg">
           <Stack gap="sm">
             <Title order={4}>Добавить занятие</Title>
-            {errorMessage ? <Alert color="red">{errorMessage}</Alert> : null}
+            {errorMessage ? (
+              <Alert color="red" title="Проверьте поля">
+                {errorMessage}
+              </Alert>
+            ) : null}
+            {invalidInterval ? (
+              <Alert color="orange" title="Проверьте время">
+                Конец занятия должен быть позже начала.
+              </Alert>
+            ) : null}
             <SimpleGrid cols={{ base: 1, sm: 2, md: 3 }}>
-              <Select label="Аудитория" data={roomOptions} value={roomId} onChange={setRoomId} searchable />
-              <Select label="Дисциплина" data={disciplineOptions} value={disciplineId} onChange={setDisciplineId} searchable />
-              <TextInput label="Группа" value={groupName} onChange={(e) => setGroupName(e.currentTarget.value)} />
-              <TextInput label="Преподаватель" value={teacherName} onChange={(e) => setTeacherName(e.currentTarget.value)} />
-              <TextInput label="Начало" type="datetime-local" value={startAt} onChange={(e) => setStartAt(e.currentTarget.value)} />
-              <TextInput label="Конец" type="datetime-local" value={endAt} onChange={(e) => setEndAt(e.currentTarget.value)} />
+              <Select
+                label="Аудитория"
+                data={roomOptions}
+                value={roomId}
+                onChange={setRoomId}
+                searchable
+              />
+              <Select
+                label="Дисциплина"
+                data={disciplineOptions}
+                value={disciplineId}
+                onChange={setDisciplineId}
+                searchable
+              />
+              <TextInput
+                label="Группа"
+                value={groupName}
+                onChange={(event) => setGroupName(event.currentTarget.value)}
+              />
+              <TextInput
+                label="Преподаватель"
+                value={teacherName}
+                onChange={(event) => setTeacherName(event.currentTarget.value)}
+              />
+              <TextInput
+                label="Начало"
+                type="datetime-local"
+                value={startAt}
+                onChange={(event) => setStartAt(event.currentTarget.value)}
+              />
+              <TextInput
+                label="Конец"
+                type="datetime-local"
+                value={endAt}
+                onChange={(event) => setEndAt(event.currentTarget.value)}
+              />
             </SimpleGrid>
             <Group justify="flex-end">
               <Button
                 loading={createMutation.isPending}
+                disabled={!roomId || !disciplineId || !startAt || !endAt || invalidInterval}
                 onClick={() => {
-                  if (!roomId || !disciplineId || !startAt || !endAt) return;
+                  if (!roomId || !disciplineId || !startAt || !endAt || invalidInterval) return;
                   createMutation.mutate({
                     room_id: roomId,
                     discipline_id: disciplineId,
@@ -111,9 +151,13 @@ export function SchedulePage() {
         </Card>
       ) : null}
 
-      <Card withBorder radius="md" padding="lg">
+      <Card withBorder shadow="sm" radius="md" padding="lg">
         {scheduleQuery.isLoading ? <Text>Загрузка...</Text> : null}
-        {scheduleQuery.error ? <Alert color="red">Не удалось загрузить расписание.</Alert> : null}
+        {scheduleQuery.error ? (
+          <Alert color="red" title="Ошибка загрузки">
+            {describeApiError(scheduleQuery.error)}
+          </Alert>
+        ) : null}
         <Table striped highlightOnHover>
           <Table.Thead>
             <Table.Tr>
@@ -134,7 +178,9 @@ export function SchedulePage() {
                   <Table.Td>{entry.teacher_name ?? "-"}</Table.Td>
                   <Table.Td>{formatDate(entry.start_at)}</Table.Td>
                   <Table.Td>{formatDate(entry.end_at)}</Table.Td>
-                  <Table.Td>{room ? `${room.name} (${room.building})` : entry.room_id.slice(0, 8)}</Table.Td>
+                  <Table.Td>
+                    {room ? `${room.name} (${room.building})` : entry.room_id.slice(0, 8)}
+                  </Table.Td>
                   <Table.Td>
                     <Badge color={entry.is_active ? "green" : "gray"} variant="light">
                       {entry.is_active ? "активно" : "архив"}

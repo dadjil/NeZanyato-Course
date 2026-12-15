@@ -14,7 +14,7 @@ import {
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { createDiscipline, listDisciplines } from "../api/catalog";
-import { ApiError } from "../api/client";
+import { describeApiError, showErrorNotification, showSuccessNotification } from "../api/errors";
 import { useCurrentUser } from "../auth/useCurrentUser";
 
 export function DisciplinesPage() {
@@ -29,20 +29,19 @@ export function DisciplinesPage() {
 
   const createMutation = useMutation({
     mutationFn: createDiscipline,
-    onSuccess: async () => {
+    onSuccess: async (discipline) => {
       setCode("");
       setTitle("");
       setDescription("");
+      showSuccessNotification(`Дисциплина ${discipline.code} создана`);
       await queryClient.invalidateQueries({ queryKey: ["disciplines"] });
+    },
+    onError: (error) => {
+      showErrorNotification(error, "Не удалось создать дисциплину");
     },
   });
 
-  const errorMessage =
-    createMutation.error instanceof ApiError
-      ? createMutation.error.message
-      : createMutation.error
-        ? "Не удалось создать дисциплину."
-        : null;
+  const errorMessage = createMutation.error ? describeApiError(createMutation.error) : null;
 
   return (
     <Stack gap="lg">
@@ -52,14 +51,33 @@ export function DisciplinesPage() {
       </div>
 
       {canManage ? (
-        <Card withBorder radius="md" padding="lg">
+        <Card withBorder shadow="sm" radius="md" padding="lg">
           <Stack gap="sm">
             <Title order={4}>Добавить дисциплину</Title>
-            {errorMessage ? <Alert color="red">{errorMessage}</Alert> : null}
+            {errorMessage ? (
+              <Alert color="red" title="Проверьте поля">
+                {errorMessage}
+              </Alert>
+            ) : null}
             <SimpleGrid cols={{ base: 1, sm: 3 }}>
-              <TextInput label="Код" value={code} onChange={(e) => setCode(e.currentTarget.value)} placeholder="MATH-101" />
-              <TextInput label="Название" value={title} onChange={(e) => setTitle(e.currentTarget.value)} />
-              <TextInput label="Описание" value={description} onChange={(e) => setDescription(e.currentTarget.value)} />
+              <TextInput
+                label="Код"
+                value={code}
+                onChange={(event) => setCode(event.currentTarget.value)}
+                placeholder="MATH-101"
+                required
+              />
+              <TextInput
+                label="Название"
+                value={title}
+                onChange={(event) => setTitle(event.currentTarget.value)}
+                required
+              />
+              <TextInput
+                label="Описание"
+                value={description}
+                onChange={(event) => setDescription(event.currentTarget.value)}
+              />
             </SimpleGrid>
             <Group justify="flex-end">
               <Button
@@ -73,9 +91,13 @@ export function DisciplinesPage() {
         </Card>
       ) : null}
 
-      <Card withBorder radius="md" padding="lg">
+      <Card withBorder shadow="sm" radius="md" padding="lg">
         {query.isLoading ? <Text>Загрузка...</Text> : null}
-        {query.error ? <Alert color="red">Не удалось загрузить дисциплины.</Alert> : null}
+        {query.error ? (
+          <Alert color="red" title="Ошибка загрузки">
+            {describeApiError(query.error)}
+          </Alert>
+        ) : null}
         <Table striped highlightOnHover>
           <Table.Thead>
             <Table.Tr>

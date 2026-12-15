@@ -11,8 +11,14 @@ import {
   Title,
 } from "@mantine/core";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { createICalToken, getICalToken, listNotifications, markNotificationRead } from "../api/notifications";
 import { ApiError } from "../api/client";
+import { describeApiError, showErrorNotification, showSuccessNotification } from "../api/errors";
+import {
+  createICalToken,
+  getICalToken,
+  listNotifications,
+  markNotificationRead,
+} from "../api/notifications";
 
 function formatDate(value: string): string {
   return new Date(value).toLocaleString("ru-RU");
@@ -33,14 +39,22 @@ export function NotificationsPage() {
   const markReadMutation = useMutation({
     mutationFn: markNotificationRead,
     onSuccess: async () => {
+      showSuccessNotification("Уведомление отмечено прочитанным");
       await queryClient.invalidateQueries({ queryKey: ["notifications"] });
+    },
+    onError: (error) => {
+      showErrorNotification(error, "Не удалось обновить уведомление");
     },
   });
 
   const createTokenMutation = useMutation({
     mutationFn: createICalToken,
     onSuccess: async () => {
+      showSuccessNotification("Токен календаря создан");
       await queryClient.invalidateQueries({ queryKey: ["ical-token"] });
+    },
+    onError: (error) => {
+      showErrorNotification(error, "Не удалось создать токен");
     },
   });
 
@@ -55,7 +69,7 @@ export function NotificationsPage() {
         <Text c="dimmed">Личные уведомления и подписка на календарь.</Text>
       </div>
 
-      <Card withBorder radius="md" padding="lg">
+      <Card withBorder shadow="sm" radius="md" padding="lg">
         <Stack gap="sm">
           <Group justify="space-between">
             <Title order={4}>iCal подписка</Title>
@@ -67,7 +81,9 @@ export function NotificationsPage() {
           </Group>
           {tokenQuery.isLoading ? <Text>Загрузка...</Text> : null}
           {tokenQuery.error && !tokenMissing ? (
-            <Alert color="red">Не удалось загрузить iCal токен.</Alert>
+            <Alert color="red" title="Ошибка загрузки">
+              {describeApiError(tokenQuery.error)}
+            </Alert>
           ) : null}
           {tokenMissing ? <Text c="dimmed">Токен еще не создан.</Text> : null}
           {feedUrl ? (
@@ -79,11 +95,15 @@ export function NotificationsPage() {
         </Stack>
       </Card>
 
-      <Card withBorder radius="md" padding="lg">
+      <Card withBorder shadow="sm" radius="md" padding="lg">
         <Stack gap="sm">
           <Title order={4}>Список уведомлений</Title>
           {notificationsQuery.isLoading ? <Text>Загрузка...</Text> : null}
-          {notificationsQuery.error ? <Alert color="red">Не удалось загрузить уведомления.</Alert> : null}
+          {notificationsQuery.error ? (
+            <Alert color="red" title="Ошибка загрузки">
+              {describeApiError(notificationsQuery.error)}
+            </Alert>
+          ) : null}
           <Table striped highlightOnHover>
             <Table.Thead>
               <Table.Tr>
@@ -99,7 +119,9 @@ export function NotificationsPage() {
                 <Table.Tr key={item.id}>
                   <Table.Td>
                     <Text fw={500}>{item.title}</Text>
-                    <Text size="sm" c="dimmed">{item.body}</Text>
+                    <Text size="sm" c="dimmed">
+                      {item.body}
+                    </Text>
                   </Table.Td>
                   <Table.Td>{item.type}</Table.Td>
                   <Table.Td>{formatDate(item.created_at)}</Table.Td>
@@ -119,7 +141,9 @@ export function NotificationsPage() {
                         Прочитано
                       </Button>
                     ) : (
-                      <Text size="sm" c="dimmed">Нет действий</Text>
+                      <Text size="sm" c="dimmed">
+                        Нет действий
+                      </Text>
                     )}
                   </Table.Td>
                 </Table.Tr>

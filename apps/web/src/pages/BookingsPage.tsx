@@ -5,6 +5,7 @@ import {
   Card,
   Group,
   Select,
+  SegmentedControl,
   SimpleGrid,
   Stack,
   Table,
@@ -16,7 +17,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { cancelBooking, createBooking, listBookings } from "../api/booking";
 import { listDisciplines, listRooms } from "../api/catalog";
-import { ApiError } from "../api/client";
+import { describeApiError, showErrorNotification, showSuccessNotification } from "../api/errors";
 import { useCurrentUser } from "../auth/useCurrentUser";
 
 function toIso(value: string): string {
@@ -47,6 +48,8 @@ export function BookingsPage() {
   const [teacherName, setTeacherName] = useState("");
   const [startAt, setStartAt] = useState("");
   const [endAt, setEndAt] = useState("");
+  const [scope, setScope] = useState<"all" | "mine">("all");
+  const [idempotencyKey, setIdempotencyKey] = useState(() => crypto.randomUUID());
 
   const createMutation = useMutation({
     mutationFn: createBooking,
@@ -55,14 +58,23 @@ export function BookingsPage() {
       setTeacherName("");
       setStartAt("");
       setEndAt("");
+      setIdempotencyKey(crypto.randomUUID());
+      showSuccessNotification("Бронирование создано");
       await queryClient.invalidateQueries({ queryKey: ["bookings"] });
+    },
+    onError: (error) => {
+      showErrorNotification(error, "Не удалось забронировать аудиторию");
     },
   });
 
   const cancelMutation = useMutation({
     mutationFn: (bookingId: string) => cancelBooking(bookingId, "Отменено пользователем"),
     onSuccess: async () => {
+      showSuccessNotification("Бронирование отменено");
       await queryClient.invalidateQueries({ queryKey: ["bookings"] });
+    },
+    onError: (error) => {
+      showErrorNotification(error, "Не удалось отменить бронирование");
     },
   });
 
@@ -74,13 +86,16 @@ export function BookingsPage() {
     value: discipline.id,
     label: `${discipline.code} - ${discipline.title}`,
   }));
+  const roomName = (id: string) => {
+    const room = (roomsQuery.data ?? []).find((item) => item.id === id);
+    return room ? `${room.name}, ${room.building}` : "Не найдена";
+  };
+  const visibleBookings = (bookingsQuery.data ?? []).filter((booking) => {
+    return scope === "all" || booking.user_id === user?.id;
+  });
 
-  const errorMessage =
-    createMutation.error instanceof ApiError
-      ? createMutation.error.message
-      : createMutation.error
-        ? "Не удалось создать бронь."
-        : null;
+  const errorMessage = createMutation.error ? describeApiError(createMutation.error) : null;
+  const invalidInterval = Boolean(startAt && endAt && new Date(endAt) <= new Date(startAt));
 
   return (
     <Stack gap="lg">
@@ -89,23 +104,66 @@ export function BookingsPage() {
         <Text c="dimmed">Создание и управление бронированиями аудиторий.</Text>
       </div>
 
-      <Card withBorder radius="md" padding="lg">
+      <Card withBorder shadow="sm" radius="md" padding="lg">
         <Stack gap="sm">
           <Title order={4}>Новое бронирование</Title>
-          {errorMessage ? <Alert color="red">{errorMessage}</Alert> : null}
+          {errorMessage ? (
+            <Alert color="red" title="Проверьте данные">
+              {errorMessage}
+            </Alert>
+          ) : null}
+          {invalidInterval ? (
+            <Alert color="orange" title="Проверьте время">
+              Конец бронирования должен быть позже начала.
+            </Alert>
+          ) : null}
           <SimpleGrid cols={{ base: 1, sm: 2, md: 3 }}>
-            <Select label="Аудитория" data={roomOptions} value={roomId} onChange={setRoomId} searchable />
-            <Select label="Дисциплина" data={disciplineOptions} value={disciplineId} onChange={setDisciplineId} searchable />
-            <TextInput label="Группа" value={groupName} onChange={(e) => setGroupName(e.currentTarget.value)} />
-            <TextInput label="Преподаватель" value={teacherName} onChange={(e) => setTeacherName(e.currentTarget.value)} />
-            <TextInput label="Начало" type="datetime-local" value={startAt} onChange={(e) => setStartAt(e.currentTarget.value)} />
-            <TextInput label="Конец" type="datetime-local" value={endAt} onChange={(e) => setEndAt(e.currentTarget.value)} />
+            <Select
+              label="Аудитория"
+              data={roomOptions}
+              value={roomId}
+              onChange={setRoomId}
+              searchable
+            />
+            <Select
+              label="Дисциплина"
+              data={disciplineOptions}
+              value={disciplineId}
+              onChange={setDisciplineId}
+              searchable
+            />
+            <TextInput
+              label="Группа"
+              value={groupName}
+              onChange={(event) => setGroupName(event.currentTarget.value)}
+            />
+            <TextInput
+              label="Преподаватель"
+              value={teacherName}
+              onChange={(event) => setTeacherName(event.currentTarget.value)}
+            />
+            <TextInput
+              label="Начало"
+              type="datetime-local"
+              value={startAt}
+              onChange={(event) => setStartAt(event.currentTarget.value)}
+            />
+            <TextInput
+              label="Конец"
+              type="datetime-local"
+              value={endAt}
+              onChange={(event) => setEndAt(event.currentTarget.value)}
+            />
           </SimpleGrid>
+          <Text size="xs" c="dimmed">
+            Ключ идемпотентности: {idempotencyKey.slice(0, 8)}
+          </Text>
           <Group justify="flex-end">
             <Button
               loading={createMutation.isPending}
+              disabled={!roomId || !disciplineId || !startAt || !endAt || !user || invalidInterval}
               onClick={() => {
-                if (!roomId || !disciplineId || !startAt || !endAt || !user) return;
+                if (!roomId || !disciplineId || !startAt || !endAt || !user || invalidInterval) return;
                 createMutation.mutate({
                   room_id: roomId,
                   user_id: user.id,
@@ -114,6 +172,7 @@ export function BookingsPage() {
                   teacher_name: teacherName || null,
                   start_at: toIso(startAt),
                   end_at: toIso(endAt),
+                  idempotency_key: idempotencyKey,
                 });
               }}
             >
@@ -123,13 +182,29 @@ export function BookingsPage() {
         </Stack>
       </Card>
 
-      <Card withBorder radius="md" padding="lg">
+      <Card withBorder shadow="sm" radius="md" padding="lg">
+        <Group justify="space-between" mb="md" wrap="wrap" gap="sm">
+          <Title order={4}>Список бронирований</Title>
+          <SegmentedControl
+            value={scope}
+            onChange={(value) => setScope(value as "all" | "mine")}
+            data={[
+              { label: "Все", value: "all" },
+              { label: "Мои", value: "mine" },
+            ]}
+          />
+        </Group>
         {bookingsQuery.isLoading ? <Text>Загрузка...</Text> : null}
-        {bookingsQuery.error ? <Alert color="red">Не удалось загрузить бронирования.</Alert> : null}
+        {bookingsQuery.error ? (
+          <Alert color="red" title="Ошибка загрузки">
+            {describeApiError(bookingsQuery.error)}
+          </Alert>
+        ) : null}
         <Table striped highlightOnHover>
           <Table.Thead>
             <Table.Tr>
               <Table.Th>Группа</Table.Th>
+              <Table.Th>Аудитория</Table.Th>
               <Table.Th>Начало</Table.Th>
               <Table.Th>Конец</Table.Th>
               <Table.Th>Статус</Table.Th>
@@ -137,9 +212,10 @@ export function BookingsPage() {
             </Table.Tr>
           </Table.Thead>
           <Table.Tbody>
-            {(bookingsQuery.data ?? []).map((booking) => (
+            {visibleBookings.map((booking) => (
               <Table.Tr key={booking.id}>
                 <Table.Td>{booking.group_name}</Table.Td>
+                <Table.Td>{roomName(booking.room_id)}</Table.Td>
                 <Table.Td>{formatDate(booking.start_at)}</Table.Td>
                 <Table.Td>{formatDate(booking.end_at)}</Table.Td>
                 <Table.Td>
@@ -159,7 +235,9 @@ export function BookingsPage() {
                       Отменить
                     </Button>
                   ) : (
-                    <Text size="sm" c="dimmed">Нет действий</Text>
+                    <Text size="sm" c="dimmed">
+                      Нет действий
+                    </Text>
                   )}
                 </Table.Td>
               </Table.Tr>
