@@ -84,6 +84,13 @@ function issueText(issue: ValidationIssue): string {
   return field ? `${field}: ${message}` : message;
 }
 
+export function getFieldIssue(error: unknown, field: string): string | null {
+  if (!(error instanceof ApiError)) return null;
+  const issue = error.issues.find((item) => item.loc?.includes(field));
+  if (!issue) return null;
+  return issueText(issue);
+}
+
 export function describeApiError(error: unknown): string {
   if (!(error instanceof ApiError)) {
     return error instanceof Error ? error.message : "Непредвиденная ошибка";

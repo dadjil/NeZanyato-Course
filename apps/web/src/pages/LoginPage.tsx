@@ -15,7 +15,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { login, register } from "../api/auth";
-import { describeApiError, showErrorNotification } from "../api/errors";
+import { describeApiError, getFieldIssue, showErrorNotification } from "../api/errors";
 import { ColorSchemeButton } from "../components/ColorSchemeButton";
 
 export function LoginPage() {
@@ -43,6 +43,9 @@ export function LoginPage() {
   });
 
   const errorMessage = mutation.error ? describeApiError(mutation.error) : null;
+  const emailError = mutation.error ? getFieldIssue(mutation.error, "email") : null;
+  const passwordError = mutation.error ? getFieldIssue(mutation.error, "password") : null;
+  const fullNameError = mutation.error && mode === "register" ? getFieldIssue(mutation.error, "full_name") : null;
 
   return (
     <Container size={460} py={48}>
@@ -75,6 +78,7 @@ export function LoginPage() {
                 value={fullName}
                 onChange={(event) => setFullName(event.currentTarget.value)}
                 required
+                error={fullNameError}
               />
             ) : null}
             <TextInput
@@ -83,12 +87,15 @@ export function LoginPage() {
               value={email}
               onChange={(event) => setEmail(event.currentTarget.value)}
               required
+              error={emailError}
             />
             <PasswordInput
               label="Пароль"
               value={password}
               onChange={(event) => setPassword(event.currentTarget.value)}
               required
+              error={passwordError}
+              description={mode === "register" ? "Минимум 12 символов" : undefined}
             />
             <Button type="submit" loading={mutation.isPending}>
               {mode === "login" ? "Войти" : "Создать аккаунт"}
