@@ -225,6 +225,7 @@ version = "0.1.0"
 source = { editable = "apps/booking" }
 dependencies = [
     { name = "aiokafka" },
+    { name = "alembic" },
     { name = "nezanyato-common" },
     { name = "uvicorn", extra = ["standard"] },
 ]
@@ -232,6 +233,7 @@ dependencies = [
 [package.metadata]
 requires-dist = [
     { name = "aiokafka", specifier = ">=0.12" },
+    { name = "alembic", specifier = ">=1.14" },
     { name = "nezanyato-common", editable = "packages/common" },
     { name = "uvicorn", extras = ["standard"], specifier = ">=0.34" },
 ]
@@ -268,12 +270,14 @@ name = "catalog-service"
 version = "0.1.0"
 source = { editable = "apps/catalog" }
 dependencies = [
+    { name = "alembic" },
     { name = "nezanyato-common" },
     { name = "uvicorn", extra = ["standard"] },
 ]
 
 [package.metadata]
 requires-dist = [
+    { name = "alembic", specifier = ">=1.14" },
     { name = "nezanyato-common", editable = "packages/common" },
     { name = "uvicorn", extras = ["standard"], specifier = ">=0.34" },
 ]
@@ -891,6 +895,7 @@ version = "0.1.0"
 source = { editable = "apps/notification" }
 dependencies = [
     { name = "aiokafka" },
+    { name = "alembic" },
     { name = "nezanyato-common" },
     { name = "uvicorn", extra = ["standard"] },
 ]
@@ -898,6 +903,7 @@ dependencies = [
 [package.metadata]
 requires-dist = [
     { name = "aiokafka", specifier = ">=0.12" },
+    { name = "alembic", specifier = ">=1.14" },
     { name = "nezanyato-common", editable = "packages/common" },
     { name = "uvicorn", extras = ["standard"], specifier = ">=0.34" },
 ]

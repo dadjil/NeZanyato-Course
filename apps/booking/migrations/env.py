@@ -2,13 +2,12 @@ import asyncio
 from logging.config import fileConfig
 
 from alembic import context
+from booking_service.config import Settings
+from booking_service.models import Base
 from nezanyato_common.kafka.outbox import OutboxMessage
 from sqlalchemy import pool
 from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import async_engine_from_config
-
-from booking_service.config import Settings
-from booking_service.models import Base
 
 config = context.config
 

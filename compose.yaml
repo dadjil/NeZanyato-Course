@@ -201,7 +201,7 @@ services:
       CATALOG_SERVICE_URL: http://catalog:8002
       BOOKING_SERVICE_URL: http://booking:8003
       NOTIFICATION_SERVICE_URL: http://notification:8004
-    command: ["sh", "-c", "npm install && npm run dev -- --host 0.0.0.0 --port 5173"]
+    command: ["sh", "-c", "npm ci && npm run dev -- --host 0.0.0.0 --port 5173"]
     ports:
       - "127.0.0.1:5173:5173"
     depends_on:

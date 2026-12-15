@@ -4,6 +4,7 @@ version = "0.1.0"
 description = "Rooms, disciplines and timetable service"
 requires-python = ">=3.12,<3.13"
 dependencies = [
+    "alembic>=1.14",
     "nezanyato-common",
     "uvicorn[standard]>=0.34",
 ]

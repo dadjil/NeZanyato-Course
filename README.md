@@ -65,7 +65,7 @@ infra/
 docs/
   adr/             архитектурные решения
 .github/           CI, сканирование секретов, dependabot
-compose.yaml       локальная инфраструктура
+compose.yaml       локальный стек: инфраструктура, API и веб-приложение
 ```
 
 ## Быстрый старт
@@ -74,22 +74,20 @@ compose.yaml       локальная инфраструктура
 
 ```powershell
 Copy-Item .env.example .env
-uv sync
 docker compose up -d
-uv run alembic -c apps/auth/alembic.ini upgrade head
-uv run alembic -c apps/catalog/alembic.ini upgrade head
-uv run auth-seed
-uv run uvicorn auth_service.main:app --port 8001 --reload
-uv run uvicorn catalog_service.main:app --port 8002 --reload
 ```
 
-Проверка:
+После запуска открыть http://localhost:5173. Compose поднимает PostgreSQL, Redis, Kafka, все четыре API-сервиса и веб-приложение. Миграции выполняются при старте каждого сервиса. Веб-приложение обращается к бэкенду через Vite proxy в том же docker network.
+
+Проверка API:
 
 ```powershell
 curl http://localhost:8001/healthz
 curl http://localhost:8001/readyz
 start http://localhost:8001/api/auth/docs
 start http://localhost:8002/api/catalog/docs
+start http://localhost:8003/api/booking/docs
+start http://localhost:8004/api/notifications/docs
 ```
 
 Остановка инфраструктуры:

@@ -14,7 +14,13 @@ dependencies = [
 package = false
 
 [tool.uv.workspace]
-members = ["apps/*", "packages/*"]
+members = [
+    "apps/auth",
+    "apps/booking",
+    "apps/catalog",
+    "apps/notification",
+    "packages/common",
+]
 
 [tool.uv.sources]
 auth-service = { workspace = true }
