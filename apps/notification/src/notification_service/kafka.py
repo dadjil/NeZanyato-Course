@@ -46,7 +46,7 @@ async def consume_booking_events(
     stop_event: asyncio.Event,
 ) -> None:
     consumer = AIOKafkaConsumer(
-        topics=[TOPIC_BOOKING_EVENTS],
+        TOPIC_BOOKING_EVENTS,
         bootstrap_servers=bootstrap_servers,
         group_id="notification-service",
         auto_offset_reset="earliest",

@@ -97,6 +97,7 @@ async def create_booking(
             "version": booking.version,
         },
     )
+    await session.commit()
 
     logger.info(
         "booking_created",
@@ -136,6 +137,7 @@ async def cancel_booking(
             "version": booking.version,
         },
     )
+    await session.commit()
 
     logger.info(
         "booking_cancelled",
@@ -202,6 +204,7 @@ async def reschedule_booking(
             "version": booking.version,
         },
     )
+    await session.commit()
 
     logger.info(
         "booking_rescheduled",
