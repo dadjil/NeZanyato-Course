@@ -49,6 +49,12 @@ function translateMessage(message: string): string {
   if (normalized === "Value error, Value must not be blank") {
     return "значение не может быть пустым";
   }
+  if (
+    normalized.startsWith("value is not a valid email address") ||
+    normalized.startsWith("Input should be a valid email address")
+  ) {
+    return "некорректный email";
+  }
   if (normalized.startsWith("Input should be a valid UUID")) {
     return "некорректный идентификатор";
   }
@@ -94,6 +100,10 @@ export function getFieldIssue(error: unknown, field: string): string | null {
 export function describeApiError(error: unknown): string {
   if (!(error instanceof ApiError)) {
     return error instanceof Error ? error.message : "Непредвиденная ошибка";
+  }
+
+  if (error.code === "booking_overlap") {
+    return "Временный конфликт: выбранное время уже занято другим бронированием.";
   }
 
   if (error.issues.length > 0) {
