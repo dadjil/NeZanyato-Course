@@ -12,6 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from notification_service.api.notifications import router as notifications_router
 from notification_service.config import Settings
+from notification_service.kafka import consume_booking_created
 
 
 def build_app(
@@ -43,11 +44,20 @@ def build_app(
             dispatcher.run(stop_event),
             name="outbox-dispatcher",
         )
+        booking_consumer_task = asyncio.create_task(
+            consume_booking_created(
+                session_factory=session_factory,
+                bootstrap_servers=settings.kafka_bootstrap_servers,
+                stop_event=stop_event,
+            ),
+            name="booking-event-consumer",
+        )
         try:
             yield
         finally:
             stop_event.set()
             await dispatcher_task
+            await booking_consumer_task
             await active_publisher.stop()
             if engine is not None:
                 await engine.dispose()
