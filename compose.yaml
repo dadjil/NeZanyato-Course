@@ -100,17 +100,88 @@ services:
       - "127.0.0.1:1025:1025"
       - "127.0.0.1:8025:8025"
 
+  auth:
+    image: ghcr.io/astral-sh/uv:python3.12-bookworm-slim
+    working_dir: /workspace
+    volumes:
+      - ./:/workspace
+    environment:
+      UV_PROJECT_ENVIRONMENT: /opt/venv-auth
+      DATABASE_URL: postgresql+asyncpg://auth:local-auth-password@postgres:5432/auth
+      REDIS_URL: redis://redis:6379/0
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      JWT_SECRET: ${JWT_SECRET}
+      JWT_ISSUER: ${JWT_ISSUER:-nezanyato-auth}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      SEED_ADMIN_EMAIL: ${SEED_ADMIN_EMAIL:-admin@example.com}
+      SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:-local-admin-password}
+    command: ["sh", "-c", "uv run --package auth-service alembic -c apps/auth/alembic.ini upgrade head && uv run --package auth-service uvicorn auth_service.main:app --host 0.0.0.0 --port 8001"]
+    ports:
+      - "127.0.0.1:8001:8001"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+
+  catalog:
+    image: ghcr.io/astral-sh/uv:python3.12-bookworm-slim
+    working_dir: /workspace
+    volumes:
+      - ./:/workspace
+    environment:
+      UV_PROJECT_ENVIRONMENT: /opt/venv-catalog
+      DATABASE_URL: postgresql+asyncpg://catalog:local-catalog-password@postgres:5432/catalog
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      JWT_SECRET: ${JWT_SECRET}
+      JWT_ISSUER: ${JWT_ISSUER:-nezanyato-auth}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
+    command: ["sh", "-c", "uv run --package catalog-service alembic -c apps/catalog/alembic.ini upgrade head && uv run --package catalog-service uvicorn catalog_service.main:app --host 0.0.0.0 --port 8002"]
+    ports:
+      - "127.0.0.1:8002:8002"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+
+  booking:
+    image: ghcr.io/astral-sh/uv:python3.12-bookworm-slim
+    working_dir: /workspace
+    volumes:
+      - ./:/workspace
+    environment:
+      UV_PROJECT_ENVIRONMENT: /opt/venv-booking
+      DATABASE_URL: postgresql+asyncpg://booking:local-booking-password@postgres:5432/booking
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      JWT_SECRET: ${JWT_SECRET}
+      JWT_ISSUER: ${JWT_ISSUER:-nezanyato-auth}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
+    command: ["sh", "-c", "uv run --package booking-service alembic -c apps/booking/alembic.ini upgrade head && uv run --package booking-service uvicorn booking_service.main:app --host 0.0.0.0 --port 8003"]
+    ports:
+      - "127.0.0.1:8003:8003"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+
   notification:
     image: ghcr.io/astral-sh/uv:python3.12-bookworm-slim
     working_dir: /workspace
     volumes:
       - ./:/workspace
     environment:
+      UV_PROJECT_ENVIRONMENT: /opt/venv-notification
       DATABASE_URL: postgresql+asyncpg://notification:local-notification-password@postgres:5432/notification
       KAFKA_BOOTSTRAP_SERVERS: kafka:29092
       JWT_SECRET: ${JWT_SECRET}
       JWT_ISSUER: ${JWT_ISSUER:-nezanyato-auth}
-    command: ["uv", "run", "--package", "notification-service", "uvicorn", "notification_service.main:app", "--host", "0.0.0.0", "--port", "8004"]
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
+    command: ["sh", "-c", "uv run --package notification-service alembic -c apps/notification/alembic.ini upgrade head && uv run --package notification-service uvicorn notification_service.main:app --host 0.0.0.0 --port 8004"]
     ports:
       - "127.0.0.1:8004:8004"
     depends_on:
@@ -119,6 +190,27 @@ services:
       kafka:
         condition: service_healthy
 
+  web:
+    image: node:22-bookworm-slim
+    working_dir: /app
+    volumes:
+      - ./apps/web:/app
+      - web-node-modules:/app/node_modules
+    environment:
+      AUTH_SERVICE_URL: http://auth:8001
+      CATALOG_SERVICE_URL: http://catalog:8002
+      BOOKING_SERVICE_URL: http://booking:8003
+      NOTIFICATION_SERVICE_URL: http://notification:8004
+    command: ["sh", "-c", "npm install && npm run dev -- --host 0.0.0.0 --port 5173"]
+    ports:
+      - "127.0.0.1:5173:5173"
+    depends_on:
+      - auth
+      - catalog
+      - booking
+      - notification
+
 volumes:
   postgres-data:
   redis-data:
+  web-node-modules:
