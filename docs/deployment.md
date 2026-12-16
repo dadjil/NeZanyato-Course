@@ -63,6 +63,17 @@ helm upgrade --install kube-prometheus-stack prometheus-community/kube-prometheu
   --namespace monitoring --create-namespace
 ```
 
+## Важно
+
+Не используйте `kubectl apply -f infra/k8s -R`. Каталог содержит `kustomization.yaml`, base-манифесты, overlay, ArgoCD-приложения и CRD-объекты. Рекурсивное применение создаст дубли ресурсов и попытается применить нересурсы.
+
+Правильные варианты:
+
+- через ArgoCD: применить только `project.yaml` и `root-app.yaml`;
+- вручную: `kubectl apply -k infra/k8s/platform` и `kubectl apply -k infra/k8s/overlays/local` после создания namespace.
+
+Ошибка `failed to download openapi` означает, что `kubectl` не может подключиться к API серверу кластера. Для minikube сначала выполните `minikube start`.
+
 ## Подготовка секретов
 
 Скопируйте `.env.example` в `.env`, заполните реальные значения и выполните:
