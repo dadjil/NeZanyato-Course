@@ -4,6 +4,7 @@ import {
   Button,
   Card,
   Group,
+  Modal,
   Select,
   SegmentedControl,
   SimpleGrid,
@@ -15,7 +16,7 @@ import {
 } from "@mantine/core";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { cancelBooking, createBooking, listBookings } from "../api/booking";
+import { cancelBooking, createBooking, listBookings, rescheduleBooking, type Booking } from "../api/booking";
 import { listDisciplines, listRooms } from "../api/catalog";
 import { describeApiError, showErrorNotification, showSuccessNotification } from "../api/errors";
 import { useCurrentUser } from "../auth/useCurrentUser";
@@ -26,6 +27,12 @@ function toIso(value: string): string {
 
 function formatDate(value: string): string {
   return new Date(value).toLocaleString("ru-RU");
+}
+
+function toDatetimeLocal(value: string): string {
+  const date = new Date(value);
+  const offset = date.getTimezoneOffset() * 60000;
+  return new Date(date.getTime() - offset).toISOString().slice(0, 16);
 }
 
 function statusColor(status: string): string {
@@ -50,6 +57,9 @@ export function BookingsPage() {
   const [endAt, setEndAt] = useState("");
   const [scope, setScope] = useState<"all" | "mine">("all");
   const [idempotencyKey, setIdempotencyKey] = useState(() => crypto.randomUUID());
+  const [rescheduleTarget, setRescheduleTarget] = useState<Booking | null>(null);
+  const [newStartAt, setNewStartAt] = useState("");
+  const [newEndAt, setNewEndAt] = useState("");
 
   const createMutation = useMutation({
     mutationFn: createBooking,
@@ -78,6 +88,19 @@ export function BookingsPage() {
     },
   });
 
+  const rescheduleMutation = useMutation({
+    mutationFn: (payload: { bookingId: string; newStartAt: string; newEndAt: string }) =>
+      rescheduleBooking(payload.bookingId, payload.newStartAt, payload.newEndAt),
+    onSuccess: async () => {
+      setRescheduleTarget(null);
+      showSuccessNotification("Бронирование перенесено");
+      await queryClient.invalidateQueries({ queryKey: ["bookings"] });
+    },
+    onError: (error) => {
+      showErrorNotification(error, "Не удалось перенести бронирование");
+    },
+  });
+
   const roomOptions = (roomsQuery.data ?? []).map((room) => ({
     value: room.id,
     label: `${room.name} (${room.building})`,
@@ -93,6 +116,10 @@ export function BookingsPage() {
   const visibleBookings = (bookingsQuery.data ?? []).filter((booking) => {
     return scope === "all" || booking.user_id === user?.id;
   });
+
+  const isRescheduleIntervalInvalid = Boolean(
+    newStartAt && newEndAt && newEndAt <= newStartAt,
+  );
 
   const errorMessage = createMutation.error ? describeApiError(createMutation.error) : null;
   const invalidInterval = Boolean(startAt && endAt && new Date(endAt) <= new Date(startAt));
@@ -225,15 +252,28 @@ export function BookingsPage() {
                 </Table.Td>
                 <Table.Td>
                   {booking.status === "confirmed" ? (
-                    <Button
-                      size="xs"
-                      variant="light"
-                      color="red"
-                      loading={cancelMutation.isPending}
-                      onClick={() => cancelMutation.mutate(booking.id)}
-                    >
-                      Отменить
-                    </Button>
+                    <Group gap="xs">
+                      <Button
+                        size="xs"
+                        variant="light"
+                        onClick={() => {
+                          setRescheduleTarget(booking);
+                          setNewStartAt(toDatetimeLocal(booking.start_at));
+                          setNewEndAt(toDatetimeLocal(booking.end_at));
+                        }}
+                      >
+                        Изменить
+                      </Button>
+                      <Button
+                        size="xs"
+                        variant="light"
+                        color="red"
+                        loading={cancelMutation.isPending}
+                        onClick={() => cancelMutation.mutate(booking.id)}
+                      >
+                        Отменить
+                      </Button>
+                    </Group>
                   ) : (
                     <Text size="sm" c="dimmed">
                       Нет действий
@@ -245,6 +285,54 @@ export function BookingsPage() {
           </Table.Tbody>
         </Table>
       </Card>
+
+      <Modal
+        opened={Boolean(rescheduleTarget)}
+        onClose={() => setRescheduleTarget(null)}
+        title="Перенести бронирование"
+        centered
+      >
+        <Stack gap="sm">
+          <TextInput
+            label="Новое начало"
+            type="datetime-local"
+            value={newStartAt}
+            onChange={(event) => setNewStartAt(event.currentTarget.value)}
+          />
+          <TextInput
+            label="Новый конец"
+            type="datetime-local"
+            value={newEndAt}
+            onChange={(event) => setNewEndAt(event.currentTarget.value)}
+          />
+          {isRescheduleIntervalInvalid ? (
+            <Alert color="orange" title="Проверьте время">
+              Время окончания должно быть позже времени начала.
+            </Alert>
+          ) : null}
+          <Group justify="flex-end">
+            <Button variant="default" onClick={() => setRescheduleTarget(null)}>
+              Отмена
+            </Button>
+            <Button
+              loading={rescheduleMutation.isPending}
+              disabled={!rescheduleTarget || !newStartAt || !newEndAt || isRescheduleIntervalInvalid}
+              onClick={() => {
+                if (!rescheduleTarget || !newStartAt || !newEndAt || isRescheduleIntervalInvalid) {
+                  return;
+                }
+                rescheduleMutation.mutate({
+                  bookingId: rescheduleTarget.id,
+                  newStartAt: toIso(newStartAt),
+                  newEndAt: toIso(newEndAt),
+                });
+              }}
+            >
+              Сохранить
+            </Button>
+          </Group>
+        </Stack>
+      </Modal>
     </Stack>
   );
 }

@@ -55,3 +55,15 @@ export async function cancelBooking(bookingId: string, reason?: string): Promise
     csrf: true,
   });
 }
+
+export async function rescheduleBooking(
+  bookingId: string,
+  newStartAt: string,
+  newEndAt: string,
+): Promise<Booking> {
+  return apiRequest<Booking>(`/api/booking/bookings/${bookingId}/reschedule`, {
+    method: "PATCH",
+    body: { new_start_at: newStartAt, new_end_at: newEndAt },
+    csrf: true,
+  });
+}
