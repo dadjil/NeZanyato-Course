@@ -1,0 +1,31 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: nezanyato-services
+  namespace: argocd
+  annotations:
+    argocd-image-updater.argoproj.io/write-back-method: git
+    argocd-image-updater.argoproj.io/git-branch: develop
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: nezanyato
+  source:
+    repoURL: https://github.com/dadjil/NeZanyato-Course.git
+    targetRevision: develop
+    path: infra/k8s/overlays/local
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: nezanyato
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    retry:
+      limit: 10
+      backoff:
+        duration: 10s
+        factor: 2
+        maxDuration: 5m
+    syncOptions:
+      - CreateNamespace=false

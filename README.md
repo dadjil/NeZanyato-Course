@@ -122,6 +122,7 @@ pre-commit run --all-files
 - [Аутентификация и пользователи](docs/auth.md)
 - [Каталог аудиторий и расписания](docs/catalog.md)
 - [Процесс разработки](docs/development.md)
+- [Развёртывание в Kubernetes](docs/deployment.md)
 - [ADR 0001: границы сервисов](docs/adr/0001-service-boundaries.md)
 - [ADR 0002: события и transactional outbox](docs/adr/0002-messaging-and-outbox.md)
 - [ADR 0003: аутентификация и сессии](docs/adr/0003-auth-and-sessions.md)

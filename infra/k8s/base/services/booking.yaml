@@ -1,0 +1,96 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: booking
+  labels:
+    app.kubernetes.io/name: booking
+    app.kubernetes.io/part-of: nezanyato
+  annotations:
+    argocd-image-updater.argoproj.io/image-list: booking=ghcr.io/dadjil/nezanyato/booking:develop
+    argocd-image-updater.argoproj.io/booking.update-strategy: digest
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: booking
+  strategy:
+    type: RollingUpdate
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: booking
+        app.kubernetes.io/part-of: nezanyato
+        monitoring: "true"
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: booking
+          image: ghcr.io/dadjil/nezanyato/booking:develop
+          imagePullPolicy: Always
+          ports:
+            - name: http
+              containerPort: 8003
+          envFrom:
+            - configMapRef:
+                name: nezanyato-config
+            - secretRef:
+                name: nezanyato-secrets
+          env:
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: nezanyato-secrets
+                  key: BOOKING_DATABASE_URL
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 15
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: booking
+  labels:
+    app.kubernetes.io/name: booking
+    app.kubernetes.io/part-of: nezanyato
+    monitoring: "true"
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: booking
+  ports:
+    - name: http
+      port: 8003
+      targetPort: http

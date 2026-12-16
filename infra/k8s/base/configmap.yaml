@@ -1,0 +1,22 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: nezanyato-config
+  labels:
+    app.kubernetes.io/part-of: nezanyato
+data:
+  ENVIRONMENT: "local"
+  LOG_LEVEL: "INFO"
+  KAFKA_BOOTSTRAP_SERVERS: "nezanyato-kafka-bootstrap:9092"
+  REDIS_URL: "redis://redis:6379/0"
+  JWT_ISSUER: "nezanyato-auth"
+  ACCESS_TOKEN_TTL_SECONDS: "900"
+  REFRESH_TOKEN_TTL_DAYS: "30"
+  COOKIE_SECURE: "true"
+  RATE_LIMIT_ENABLED: "true"
+  DOCS_ENABLED: "false"
+  CORS_ORIGINS: "https://nezanyato.local"
+  SMTP_HOST: "mailpit"
+  SMTP_PORT: "1025"
+  SMTP_FROM: "no-reply@nezanyato.local"
+  SMTP_STARTTLS: "false"

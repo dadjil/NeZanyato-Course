@@ -1,0 +1,22 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: nezanyato
+  namespace: argocd
+spec:
+  description: NeZanyato applications and platform resources
+  sourceRepos:
+    - https://github.com/dadjil/NeZanyato-Course.git
+  destinations:
+    - name: in-cluster
+      namespace: nezanyato
+      server: https://kubernetes.default.svc
+    - name: argocd
+      namespace: argocd
+      server: https://kubernetes.default.svc
+  clusterResourceWhitelist:
+    - group: ""
+      kind: Namespace
+  namespaceResourceWhitelist:
+    - group: "*"
+      kind: "*"

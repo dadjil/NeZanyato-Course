@@ -1,0 +1,28 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: nezanyato-platform
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: nezanyato
+  source:
+    repoURL: https://github.com/dadjil/NeZanyato-Course.git
+    targetRevision: develop
+    path: infra/k8s/platform
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: nezanyato
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    retry:
+      limit: 10
+      backoff:
+        duration: 10s
+        factor: 2
+        maxDuration: 5m
+    syncOptions:
+      - CreateNamespace=false

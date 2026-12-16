@@ -1,0 +1,77 @@
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: auth-db
+spec:
+  instances: 1
+  enableSuperuserAccess: true
+  superuserSecret:
+    name: nezanyato-postgres-superuser
+  bootstrap:
+    initdb:
+      database: auth
+      owner: auth
+      secret:
+        name: auth-db-credentials
+      dataChecksums: true
+  storage:
+    size: 5Gi
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: catalog-db
+spec:
+  instances: 1
+  enableSuperuserAccess: true
+  superuserSecret:
+    name: nezanyato-postgres-superuser
+  bootstrap:
+    initdb:
+      database: catalog
+      owner: catalog
+      secret:
+        name: catalog-db-credentials
+      dataChecksums: true
+  storage:
+    size: 5Gi
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: booking-db
+spec:
+  instances: 1
+  enableSuperuserAccess: true
+  superuserSecret:
+    name: nezanyato-postgres-superuser
+  bootstrap:
+    initdb:
+      database: booking
+      owner: booking
+      secret:
+        name: booking-db-credentials
+      dataChecksums: true
+      postInitApplicationSQL:
+        - CREATE EXTENSION IF NOT EXISTS btree_gist;
+  storage:
+    size: 5Gi
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: notification-db
+spec:
+  instances: 1
+  enableSuperuserAccess: true
+  superuserSecret:
+    name: nezanyato-postgres-superuser
+  bootstrap:
+    initdb:
+      database: notification
+      owner: notification
+      secret:
+        name: notification-db-credentials
+      dataChecksums: true
+  storage:
+    size: 5Gi

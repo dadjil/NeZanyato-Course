@@ -1,0 +1,39 @@
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: nezanyato-backends
+  labels:
+    app.kubernetes.io/part-of: nezanyato
+    release: kube-prometheus-stack
+spec:
+  selector:
+    matchLabels:
+      monitoring: "true"
+  namespaceSelector:
+    matchNames:
+      - nezanyato
+  endpoints:
+    - port: http
+      path: /metrics
+      interval: 30s
+      scrapeTimeout: 10s
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: nezanyato-backends
+  labels:
+    app.kubernetes.io/part-of: nezanyato
+    release: kube-prometheus-stack
+spec:
+  groups:
+    - name: nezanyato-backends
+      rules:
+        - alert: NeZanyatoPodNotReady
+          expr: kube_pod_status_ready{condition="true",namespace="nezanyato",pod=~"auth-|catalog-|booking-|notification-|web-.*"} == 0
+          for: 5m
+          labels:
+            severity: warning
+            service: nezanyato
+          annotations:
+            summary: "Pod {{ $labels.pod }} in namespace {{ $labels.namespace }} is not ready"

@@ -1,0 +1,9 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: nezanyato-config
+data:
+  ENVIRONMENT: "local"
+  COOKIE_SECURE: "false"
+  CORS_ORIGINS: "https://nezanyato.local,http://nezanyato.local"
+  DOCS_ENABLED: "true"
