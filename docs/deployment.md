@@ -3,7 +3,7 @@
 ## Состав
 
 - `infra/k8s/argocd` — app-of-apps: root application, AppProject и дочерние Application.
-- `infra/k8s/platform` — PostgreSQL через CloudNativePG, Kafka через Strimzi, Redis, Mailpit и объекты мониторинга.
+- `infra/k8s/platform` — PostgreSQL через CloudNativePG, Kafka через Strimzi (API v1), Redis, Mailpit и объекты мониторинга. Имена топиков: `nezanyato.<service>.events.v1`.
 - `infra/k8s/base` — Deployment, Service, Ingress и NetworkPolicy для приложений.
 - `infra/k8s/overlays/local` — local overlay с HTTP-cookie и доступом к API без TLS.
 - `infra/k8s/scripts/create-secrets.sh` — создание Kubernetes Secret из локального `.env`.
@@ -73,6 +73,57 @@ helm upgrade --install kube-prometheus-stack prometheus-community/kube-prometheu
 - вручную: `kubectl apply -k infra/k8s/platform` и `kubectl apply -k infra/k8s/overlays/local` после создания namespace.
 
 Ошибка `failed to download openapi` означает, что `kubectl` не может подключиться к API серверу кластера. Для minikube сначала выполните `minikube start`.
+
+## Проверенный порядок для Minikube (Windows + WSL)
+
+1. Поднимите кластер:
+
+```bash
+minikube start --driver=docker --profile=nezanyato
+```
+
+2. Создайте секреты из `.env`:
+
+```bash
+bash infra/k8s/scripts/create-secrets.sh
+```
+
+3. Соберите образы:
+
+```bash
+docker build -f apps/auth/Dockerfile -t ghcr.io/dadjil/nezanyato/auth:develop .
+docker build -f apps/catalog/Dockerfile -t ghcr.io/dadjil/nezanyato/catalog:develop .
+docker build -f apps/booking/Dockerfile -t ghcr.io/dadjil/nezanyato/booking:develop .
+docker build -f apps/notification/Dockerfile -t ghcr.io/dadjil/nezanyato/notification:develop .
+docker build -f apps/web/Dockerfile -t ghcr.io/dadjil/nezanyato/web:develop .
+```
+
+4. Загрузите образы в Minikube. Для каждого сервиса:
+
+```bash
+docker save -o <service>.tar ghcr.io/dadjil/nezanyato/<service>:develop
+minikube -p nezanyato image load --daemon=true ghcr.io/dadjil/nezanyato/<service>:develop
+```
+
+Локальный overlay принудительно ставит `imagePullPolicy: IfNotPresent`, поэтому поды будут использовать образы из Minikube, а не пытаться скачать их из GHCR.
+
+5. Примените platform и сервисы:
+
+```bash
+kubectl apply -k infra/k8s/platform
+kubectl apply -k infra/k8s/overlays/local
+```
+
+6. Проверьте:
+
+```bash
+kubectl get pods -A
+kubectl get ingress -n nezanyato
+curl -k https://nezanyato.local/api/auth/healthz
+curl -k https://nezanyato.local/api/catalog/healthz
+curl -k https://nezanyato.local/api/booking/healthz
+curl -k https://nezanyato.local/api/notifications/healthz
+```
 
 ## Подготовка секретов
 
