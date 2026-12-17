@@ -9,7 +9,7 @@ EQUIPMENT_MAX_LENGTH = 60
 
 
 class RoomCreate(BaseModel):
-    building: str = Field(min_length=2, max_length=120)
+    building: str = Field(min_length=1, max_length=120)
     name: str = Field(min_length=1, max_length=80)
     floor: int | None = Field(default=None, ge=-20, le=100)
     capacity: int = Field(ge=1, le=1000)
@@ -35,7 +35,7 @@ class RoomCreate(BaseModel):
 
 
 class RoomUpdate(BaseModel):
-    building: str | None = Field(default=None, min_length=2, max_length=120)
+    building: str | None = Field(default=None, min_length=1, max_length=120)
     name: str | None = Field(default=None, min_length=1, max_length=80)
     floor: int | None = Field(default=None, ge=-20, le=100)
     capacity: int | None = Field(default=None, ge=1, le=1000)

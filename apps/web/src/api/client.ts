@@ -72,7 +72,7 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
 
   if (!response.ok) {
     const body = (isJson ? (payload as ApiErrorBody) : null) ?? null;
-    const message = body?.detail || body?.title || `Request failed with status ${response.status}`;
+    const message = body?.detail || body?.title || `Запрос не выполнен (код ${response.status})`;
     throw new ApiError(response.status, message, body?.code, body?.errors);
   }
 

@@ -112,7 +112,11 @@ export function describeApiError(error: unknown): string {
     return `${visible.join("; ")}${hidden > 0 ? `; и ещё ${hidden}` : ""}`;
   }
 
-  return error.message || `Ошибка запроса со статусом ${error.status}`;
+  if (error.status === 422) {
+    return "Проверьте правильность заполнения полей.";
+  }
+
+  return error.message || `Ошибка запроса (код ${error.status})`;
 }
 
 export function showErrorNotification(error: unknown, title = "Ошибка запроса"): void {
