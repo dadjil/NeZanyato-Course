@@ -1,4 +1,4 @@
-# Развёртывание в Kubernetes
+﻿# Развёртывание в Kubernetes
 
 ## Состав
 
@@ -107,22 +107,69 @@ minikube -p nezanyato image load --daemon=true ghcr.io/dadjil/nezanyato/<service
 
 Локальный overlay принудительно ставит `imagePullPolicy: IfNotPresent`, поэтому поды будут использовать образы из Minikube, а не пытаться скачать их из GHCR.
 
-5. Примените platform и сервисы:
+5. Установите операторы (Strimzi должен видеть namespace `nezanyato`):
+
+```bash
+helm repo add ingress-nginx https://kubernetes.github.io/ingress-nginx
+helm repo add argo https://argoproj.github.io/argo-helm
+helm repo add cnpg https://cloudnative-pg.github.io/charts
+helm repo add strimzi https://strimzi.io/charts/
+helm repo add prometheus-community https://prometheus-community.github.io/helm-charts
+helm repo update
+
+helm upgrade --install ingress-nginx ingress-nginx/ingress-nginx -n ingress-nginx --create-namespace
+helm upgrade --install argocd argo/argo-cd -n argocd --create-namespace
+helm upgrade --install cnpg cnpg/cloudnative-pg -n cnpg-system --create-namespace
+helm upgrade --install strimzi strimzi/strimzi-kafka-operator -n strimzi-system --create-namespace --set watchAnyNamespace=true
+helm upgrade --install kube-prometheus-stack prometheus-community/kube-prometheus-stack -n monitoring --create-namespace
+```
+
+6. Примените platform и сервисы:
 
 ```bash
 kubectl apply -k infra/k8s/platform
 kubectl apply -k infra/k8s/overlays/local
 ```
 
-6. Проверьте:
+7. Проверьте:
 
 ```bash
 kubectl get pods -A
+kubectl get clusters.postgresql.cnpg.io -n nezanyato
+kubectl get kafka,kafkanodepool,kafkatopic -n nezanyato
 kubectl get ingress -n nezanyato
 curl -k https://nezanyato.local/api/auth/healthz
 curl -k https://nezanyato.local/api/catalog/healthz
 curl -k https://nezanyato.local/api/booking/healthz
 curl -k https://nezanyato.local/api/notifications/healthz
+```
+
+## Самые ходовые операции
+
+```bash
+# Статус
+kubectl get pods -n nezanyato
+kubectl get clusters.postgresql.cnpg.io -n nezanyato
+kubectl get kafka -n nezanyato
+
+# Логи
+kubectl -n nezanyato logs deploy/auth --tail=100
+kubectl -n nezanyato logs deploy/catalog --tail=100
+kubectl -n nezanyato logs deploy/booking --tail=100
+kubectl -n nezanyato logs deploy/notification --tail=100
+
+# Перезапуск сервиса
+kubectl -n nezanyato rollout restart deployment/auth
+
+# Применить изменения манифестов
+kubectl apply -k infra/k8s/platform
+kubectl apply -k infra/k8s/overlays/local
+
+# Пересобрать и загрузить образ сервиса в Minikube
+docker build -f apps/auth/Dockerfile -t ghcr.io/dadjil/nezanyato/auth:develop .
+docker save -o /tmp/auth.tar ghcr.io/dadjil/nezanyato/auth:develop
+minikube -p nezanyato image load --daemon=true ghcr.io/dadjil/nezanyato/auth:develop
+kubectl -n nezanyato rollout restart deployment/auth
 ```
 
 ## Подготовка секретов
@@ -206,3 +253,11 @@ kubectl argo rollouts undo deployment/auth -n nezanyato 2>/dev/null || \
 argocd app history nezanyato-services
 argocd app rollback nezanyato-services <revision>
 ```
+## Устранение неполадок
+
+- ImagePullBackOff в локальном Minikube: убедитесь, что образ загружен (minikube -p nezanyato image load ...) и в overlay включён imagePullPolicy: IfNotPresent.
+- CNPG/Strimzi/Kafka не поднимаются: проверьте, что операторы установлены и pod'ы операторов в Running/Ready.
+- На некоторых локальных Minikube-окружениях probe операторов могут падать по таймауту/connection refused. Временный локальный workaround: удалить liveness/readiness/startupProbe у проблемного Deployment и дождаться rollout (только для локальной отладки).
+- Kafka CR не создаёт pod'ы: проверьте, что Strimzi operator смотрит namespace 
+ezanyato (--set watchAnyNamespace=true) и что версия Kafka поддерживается оператором.
+
