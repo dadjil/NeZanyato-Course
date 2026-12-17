@@ -91,10 +91,10 @@ db_url() {
 "$KUBECTL" create namespace nezanyato --dry-run=client -o yaml | "$KUBECTL" apply -f -
 
 "$KUBECTL" -n nezanyato create secret generic nezanyato-secrets \
-  --from-literal=AUTH_DATABASE_URL="$(db_url "$AUTH_DB_USER" "$AUTH_DB_PASSWORD" auth-db "$AUTH_DB_NAME")" \
-  --from-literal=CATALOG_DATABASE_URL="$(db_url "$CATALOG_DB_USER" "$CATALOG_DB_PASSWORD" catalog-db "$CATALOG_DB_NAME")" \
-  --from-literal=BOOKING_DATABASE_URL="$(db_url "$BOOKING_DB_USER" "$BOOKING_DB_PASSWORD" booking-db "$BOOKING_DB_NAME")" \
-  --from-literal=NOTIFICATION_DATABASE_URL="$(db_url "$NOTIFICATION_DB_USER" "$NOTIFICATION_DB_PASSWORD" notification-db "$NOTIFICATION_DB_NAME")" \
+  --from-literal=AUTH_DATABASE_URL="$(db_url "$AUTH_DB_USER" "$AUTH_DB_PASSWORD" auth-db-rw "$AUTH_DB_NAME")" \
+  --from-literal=CATALOG_DATABASE_URL="$(db_url "$CATALOG_DB_USER" "$CATALOG_DB_PASSWORD" catalog-db-rw "$CATALOG_DB_NAME")" \
+  --from-literal=BOOKING_DATABASE_URL="$(db_url "$BOOKING_DB_USER" "$BOOKING_DB_PASSWORD" booking-db-rw "$BOOKING_DB_NAME")" \
+  --from-literal=NOTIFICATION_DATABASE_URL="$(db_url "$NOTIFICATION_DB_USER" "$NOTIFICATION_DB_PASSWORD" notification-db-rw "$NOTIFICATION_DB_NAME")" \
   --from-literal=JWT_SECRET="$JWT_SECRET" \
   --from-literal=SEED_ADMIN_EMAIL="${SEED_ADMIN_EMAIL:-}" \
   --from-literal=SEED_ADMIN_PASSWORD="${SEED_ADMIN_PASSWORD:-}" \
