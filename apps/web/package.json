@@ -11,7 +11,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@mantine/core": "^7.17.0",
+    "@mantine/core": "^9.9.1",
     "@mantine/hooks": "^7.17.0",
     "@mantine/notifications": "^7.17.0",
     "@tabler/icons-react": "^3.31.0",
