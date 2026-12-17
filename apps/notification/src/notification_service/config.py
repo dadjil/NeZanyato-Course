@@ -18,3 +18,11 @@ class Settings(BaseServiceSettings):
     )
     jwt_secret: SecretStr = Field(validation_alias="JWT_SECRET", min_length=32)
     jwt_issuer: str = Field(default="nezanyato-auth", validation_alias="JWT_ISSUER")
+    smtp_host: str = Field(default="localhost", validation_alias="SMTP_HOST")
+    smtp_port: int = Field(default=1025, validation_alias="SMTP_PORT")
+    smtp_from: str = Field(default="no-reply@nezanyato.local", validation_alias="SMTP_FROM")
+    smtp_starttls: bool = Field(default=False, validation_alias="SMTP_STARTTLS")
+    auth_database_url: str | None = Field(
+        default=None,
+        validation_alias="AUTH_DATABASE_URL",
+    )

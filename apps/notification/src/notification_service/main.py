@@ -49,6 +49,7 @@ def build_app(
                 session_factory=session_factory,
                 bootstrap_servers=settings.kafka_bootstrap_servers,
                 stop_event=stop_event,
+                settings=settings,
             ),
             name="booking-event-consumer",
         )
