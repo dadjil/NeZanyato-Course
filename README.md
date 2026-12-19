@@ -61,6 +61,7 @@ packages/
 infra/
   docker/          вспомогательные образы и init-скрипты
   terraform/       локальный кластер, ArgoCD, платформенные сервисы
+  kind/            конфиг локального kind-кластера (80/443 → 30080/30443)
   k8s/             манифесты приложений и платформы
 docs/
   adr/             архитектурные решения
@@ -102,6 +103,8 @@ docker compose down
 docker compose down -v
 ```
 
+Для локального Kubernetes-деплоя используйте kind — см. [docs/deployment.md](docs/deployment.md).
+
 ## Разработка
 
 ```powershell
@@ -118,21 +121,15 @@ pre-commit run --all-files
 
 ## Наблюдаемость
 
-Prometheus и Grafana устанавливаются Helm-чартом `kube-prometheus-stack`. Для доступа к Grafana в Minikube:
+Prometheus и Grafana устанавливаются Helm-чартом `kube-prometheus-stack`. Для доступа к Grafana в локальном kind-кластере:
 
 ```bash
 kubectl -n monitoring port-forward svc/kube-prometheus-stack-grafana 3000:80
 ```
 
-Затем откройте `http://localhost:3000` (логин/пароль по умолчанию — `admin` / `prom-operator`).
+Затем откройте `http://localhost:3000`. Логин — username `admin` (почта не используется), пароль по умолчанию — `prom-operator`.
 
-Альтернатива через Minikube:
-
-```bash
-minikube -p nezanyato service kube-prometheus-stack-grafana -n monitoring
-```
-
-Рабочий дашборд: [infra/grafana-dashboards/nezanyato-overview.json](infra/grafana-dashboards/nezanyato-overview.json).
+Рабочий дашборд: [infra/grafana-dashboards/nezanyato-overview.json](infra/grafana-dashboards/nezanyato-overview.json). Способ автоматического подключения через ConfigMap описан в [docs/deployment.md](docs/deployment.md#наблюдаемость-prometheus--grafana).
 
 ## Документация
 
