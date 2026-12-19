@@ -121,13 +121,15 @@ pre-commit run --all-files
 Prometheus и Grafana устанавливаются Helm-чартом `kube-prometheus-stack`. Для доступа к Grafana в Minikube:
 
 ```bash
-kubectl -n monitoring port-forward svc/grafana 3000:3000
+kubectl -n monitoring port-forward svc/kube-prometheus-stack-grafana 3000:80
 ```
 
-или
+Затем откройте `http://localhost:3000` (логин/пароль по умолчанию — `admin` / `prom-operator`).
+
+Альтернатива через Minikube:
 
 ```bash
-minikube -p nezanyato service grafana -n monitoring
+minikube -p nezanyato service kube-prometheus-stack-grafana -n monitoring
 ```
 
 Рабочий дашборд: [infra/grafana-dashboards/nezanyato-overview.json](infra/grafana-dashboards/nezanyato-overview.json).
