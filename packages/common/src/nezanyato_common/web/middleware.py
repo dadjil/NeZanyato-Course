@@ -66,9 +66,10 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
         if path.endswith(self.DOCS_SUFFIXES):
             response.headers.setdefault(
                 "Content-Security-Policy",
-                "default-src 'self'; img-src 'self' data:; "
+                "default-src 'self'; img-src 'self' data: https://fastapi.tiangolo.com; "
                 "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; "
-                "script-src 'self' https://cdn.jsdelivr.net; connect-src 'self'",
+                "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; "
+                "connect-src 'self'",
             )
         else:
             response.headers.setdefault(
