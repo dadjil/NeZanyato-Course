@@ -116,6 +116,22 @@ pre-commit run --all-files
 
 Ветвление: GitFlow. Основные ветки `main` и `develop`, рабочие ветки `feature/*`, `fix/*`, `release/*`, `hotfix/*`. Сообщения коммитов: Conventional Commits.
 
+## Наблюдаемость
+
+Prometheus и Grafana устанавливаются Helm-чартом `kube-prometheus-stack`. Для доступа к Grafana в Minikube:
+
+```bash
+kubectl -n monitoring port-forward svc/grafana 3000:3000
+```
+
+или
+
+```bash
+minikube -p nezanyato service grafana -n monitoring
+```
+
+Рабочий дашборд: [infra/grafana-dashboards/nezanyato-overview.json](infra/grafana-dashboards/nezanyato-overview.json).
+
 ## Документация
 
 - [Архитектура](docs/architecture.md)
@@ -123,6 +139,7 @@ pre-commit run --all-files
 - [Каталог аудиторий и расписания](docs/catalog.md)
 - [Процесс разработки](docs/development.md)
 - [Развёртывание в Kubernetes](docs/deployment.md)
+- [Дашборд Grafana (NeZanyato Overview)](infra/grafana-dashboards/nezanyato-overview.json)
 - [ADR 0001: границы сервисов](docs/adr/0001-service-boundaries.md)
 - [ADR 0002: события и transactional outbox](docs/adr/0002-messaging-and-outbox.md)
 - [ADR 0003: аутентификация и сессии](docs/adr/0003-auth-and-sessions.md)

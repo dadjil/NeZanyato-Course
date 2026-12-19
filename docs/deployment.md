@@ -240,6 +240,26 @@ curl -k https://nezanyato.local/api/notifications/healthz
 
 Метрики доступны по `/metrics` каждого backend-сервиса. ServiceMonitor и PrometheusRule уже лежат в `infra/k8s/platform/monitoring.yaml`.
 
+## Наблюдаемость (Prometheus + Grafana)
+
+Мониторинг устанавливается Helm-чартом `kube-prometheus-stack` (см. инструкцию выше). ServiceMonitor и PrometheusRule уже лежат в `infra/k8s/platform/monitoring.yaml`.
+
+Доступ к Grafana для Minikube:
+
+```bash
+kubectl -n monitoring port-forward svc/grafana 3000:3000
+```
+
+или
+
+```bash
+minikube -p nezanyato service grafana -n monitoring
+```
+
+Рабочий дашборд проекта: `infra/grafana-dashboards/nezanyato-overview.json`. Его можно импортировать в Grafana (Dashboard → Import) или применить как ConfigMap.
+
+Метрики backend-сервисов: `http_requests_total`, `http_request_duration_seconds` и др. — доступны на `/metrics` каждого сервиса.
+
 ## Откат
 
 ```bash
