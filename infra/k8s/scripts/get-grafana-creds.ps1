@@ -1,0 +1,2 @@
+[Text.Encoding]::UTF8.GetString([Convert]::FromBase64String((kubectl get secret kube-prometheus-stack-grafana -n monitoring -o jsonpath="{.data.admin-user}")))
+[Text.Encoding]::UTF8.GetString([Convert]::FromBase64String((kubectl get secret kube-prometheus-stack-grafana -n monitoring -o jsonpath="{.data.admin-password}")))

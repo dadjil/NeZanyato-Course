@@ -21,6 +21,21 @@ import { listDisciplines, listRooms } from "../api/catalog";
 import { describeApiError, showErrorNotification, showSuccessNotification } from "../api/errors";
 import { useCurrentUser } from "../auth/useCurrentUser";
 
+function randomId(): string {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return crypto.randomUUID();
+  }
+  if (typeof crypto !== "undefined" && typeof crypto.getRandomValues === "function") {
+    const bytes = new Uint8Array(16);
+    crypto.getRandomValues(bytes);
+    bytes[6] = (bytes[6] & 0x0f) | 0x40;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+    const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+    return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+  }
+  return `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+}
+
 function toIso(value: string): string {
   return new Date(value).toISOString();
 }
@@ -56,7 +71,7 @@ export function BookingsPage() {
   const [startAt, setStartAt] = useState("");
   const [endAt, setEndAt] = useState("");
   const [scope, setScope] = useState<"all" | "mine">("all");
-  const [idempotencyKey, setIdempotencyKey] = useState(() => crypto.randomUUID());
+  const [idempotencyKey, setIdempotencyKey] = useState(() => randomId());
   const [rescheduleTarget, setRescheduleTarget] = useState<Booking | null>(null);
   const [newStartAt, setNewStartAt] = useState("");
   const [newEndAt, setNewEndAt] = useState("");
@@ -68,7 +83,7 @@ export function BookingsPage() {
       setTeacherName("");
       setStartAt("");
       setEndAt("");
-      setIdempotencyKey(crypto.randomUUID());
+      setIdempotencyKey(randomId());
       showSuccessNotification("Бронирование создано");
       await queryClient.invalidateQueries({ queryKey: ["bookings"] });
     },

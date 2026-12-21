@@ -224,7 +224,8 @@ spec:
   podSelector:
     matchExpressions:
       - key: cnpg.io/cluster
-        operator: Exists
+        operator: In
+        values: [auth-db, booking-db, catalog-db, notification-db]
   policyTypes:
     - Egress
   egress:
@@ -236,10 +237,10 @@ spec:
           port: 443
     - to:
         - ipBlock:
-            cidr: 192.168.0.0/16
+            cidr: 172.23.0.2/32
       ports:
         - protocol: TCP
-          port: 8443
+          port: 6443
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -261,10 +262,10 @@ spec:
           port: 443
     - to:
         - ipBlock:
-            cidr: 192.168.0.0/16
+            cidr: 172.23.0.2/32
       ports:
         - protocol: TCP
-          port: 8443
+          port: 6443
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
