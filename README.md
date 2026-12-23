@@ -1,3 +1,5 @@
+[English](README.en.md) | [Русский](README.md)
+
 # Не занято?
 
 Информационная система управления расписанием и бронированием аудиторий. Сервис позволяет студентам и преподавателям находить свободные аудитории, бронировать слоты с проверкой конфликтов, отменять и переносить брони, а администраторам управлять аудиториями, дисциплинами и расписанием.
@@ -63,6 +65,7 @@ infra/
   terraform/       локальный кластер, ArgoCD, платформенные сервисы
   kind/            конфиг локального kind-кластера (80/443 → 30080/30443)
   k8s/             манифесты приложений и платформы
+  k8s/scripts/     готовые скрипты деплоя, остановки, запуска и port-forward
 docs/
   adr/             архитектурные решения
 .github/           CI, сканирование секретов, dependabot
@@ -103,7 +106,7 @@ docker compose down
 docker compose down -v
 ```
 
-Для локального Kubernetes-деплоя используйте kind — см. [docs/deployment.md](docs/deployment.md).
+Для локального Kubernetes-деплоя используйте kind и готовые скрипты из `infra/k8s/scripts` — см. [docs/deployment.md](docs/deployment.md).
 
 ## Разработка
 
@@ -121,13 +124,15 @@ pre-commit run --all-files
 
 ## Наблюдаемость
 
-Prometheus и Grafana устанавливаются Helm-чартом `kube-prometheus-stack`. Для доступа к Grafana в локальном kind-кластере:
+Prometheus и Grafana устанавливаются Helm-чартом `kube-prometheus-stack`. Для доступа к Grafana и сайту в локальном kind-кластере запустите:
 
-```bash
-kubectl -n monitoring port-forward svc/kube-prometheus-stack-grafana 3000:80
+```powershell
+.\infra\k8s\scripts\port-forward.ps1
 ```
 
-Затем откройте `http://localhost:3000`. Логин — username `admin` (почта не используется), пароль по умолчанию — `prom-operator`.
+Затем откройте `http://127.0.0.1:3000` (Grafana) и `http://nezanyato.local:8080` (сайт, при строке `127.0.0.1 nezanyato.local` в hosts).
+
+Логин и пароль Grafana хранятся в секрете `kube-prometheus-stack-grafana` (namespace `monitoring`); в Windows их можно посмотреть через `.\infra\k8s\scripts\get-grafana-creds.ps1`. Администратор приложения из `.env` к Grafana отношения не имеет.
 
 Рабочий дашборд: [infra/grafana-dashboards/nezanyato-overview.json](infra/grafana-dashboards/nezanyato-overview.json). Способ автоматического подключения через ConfigMap описан в [docs/deployment.md](docs/deployment.md#наблюдаемость-prometheus--grafana).
 
