@@ -2,7 +2,7 @@ import uuid
 from collections.abc import AsyncIterator
 
 import pytest
-from _test_env import TEST_CSRF_TOKEN, TEST_JWT_ISSUER, TEST_JWT_SECRET
+from _booking_test_env import TEST_CSRF_TOKEN, TEST_JWT_ISSUER, TEST_JWT_SECRET
 from booking_service.config import Settings
 from booking_service.main import build_app
 from fastapi import FastAPI

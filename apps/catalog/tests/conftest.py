@@ -2,7 +2,7 @@ import uuid
 from collections.abc import AsyncIterator
 
 import pytest
-from _test_env import TEST_CSRF_TOKEN, TEST_JWT_ISSUER, TEST_JWT_SECRET
+from _catalog_test_env import TEST_CSRF_TOKEN, TEST_JWT_ISSUER, TEST_JWT_SECRET
 from catalog_service.config import Settings
 from catalog_service.main import build_app
 from catalog_service.models import Discipline, Room, ScheduleEntry

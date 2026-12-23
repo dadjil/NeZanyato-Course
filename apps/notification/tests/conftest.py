@@ -2,7 +2,7 @@ import uuid
 from collections.abc import AsyncIterator
 
 import pytest
-from _test_env import TEST_CSRF_TOKEN, TEST_JWT_ISSUER, TEST_JWT_SECRET
+from _notification_test_env import TEST_CSRF_TOKEN, TEST_JWT_ISSUER, TEST_JWT_SECRET
 from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
 from nezanyato_common.db import create_session_factory
