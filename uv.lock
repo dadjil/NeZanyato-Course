@@ -812,8 +812,10 @@ version = "0.1.0"
 source = { virtual = "." }
 dependencies = [
     { name = "auth-service" },
+    { name = "booking-service" },
     { name = "catalog-service" },
     { name = "nezanyato-common" },
+    { name = "notification-service" },
 ]
 
 [package.dev-dependencies]
@@ -833,8 +835,10 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "auth-service", editable = "apps/auth" },
+    { name = "booking-service", editable = "apps/booking" },
     { name = "catalog-service", editable = "apps/catalog" },
     { name = "nezanyato-common", editable = "packages/common" },
+    { name = "notification-service", editable = "apps/notification" },
 ]
 
 [package.metadata.requires-dev]

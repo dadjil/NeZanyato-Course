@@ -33,6 +33,17 @@ async def create_booking(
     if start >= end:
         raise BadRequestError("start_at must be before end_at", code="invalid_interval")
 
+    # Check for existing booking with same idempotency key before conflict detection
+    if idempotency_key:
+        existing = await session.scalar(
+            select(Booking).where(
+                Booking.idempotency_key == idempotency_key,
+                Booking.is_active.is_(True),
+            )
+        )
+        if existing:
+            return existing  # Return existing booking for idempotent operation
+
     # Check for overlapping active bookings in the same room
     overlapping = (
         await session.scalars(
@@ -51,17 +62,6 @@ async def create_booking(
             "Room is already booked for the requested time interval",
             code="booking_overlap",
         )
-
-    # Check for existing booking with same idempotency key
-    if idempotency_key:
-        existing = await session.scalar(
-            select(Booking).where(
-                Booking.idempotency_key == idempotency_key,
-                Booking.is_active.is_(True),
-            )
-        )
-        if existing:
-            return existing  # Return existing booking for idempotent operation
 
     booking = Booking(
         room_id=room_id,

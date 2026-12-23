@@ -6,7 +6,9 @@ readme = "README.md"
 requires-python = ">=3.12,<3.13"
 dependencies = [
     "auth-service",
+    "booking-service",
     "catalog-service",
+    "notification-service",
     "nezanyato-common",
 ]
 
@@ -24,7 +26,9 @@ members = [
 
 [tool.uv.sources]
 auth-service = { workspace = true }
+booking-service = { workspace = true }
 catalog-service = { workspace = true }
+notification-service = { workspace = true }
 nezanyato-common = { workspace = true }
 
 [dependency-groups]
@@ -101,7 +105,13 @@ addopts = "-ra --strict-markers"
 [tool.coverage.run]
 branch = true
 relative_files = true
-source = ["nezanyato_common", "auth_service", "catalog_service"]
+source = [
+    "nezanyato_common",
+    "auth_service",
+    "catalog_service",
+    "booking_service",
+    "notification_service",
+]
 
 [tool.coverage.report]
 show_missing = true
